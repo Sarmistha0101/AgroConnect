@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="AgroConnect.API/AgroConnect.API.csproj" />
+  <Project Path="AgroConnect.Application/AgroConnect.Application.csproj" />
+  <Project Path="AgroConnect.Core/AgroConnect.Core.csproj" />
+  <Project Path="AgroConnect.Infrastructure/AgroConnect.Infrastructure.csproj" />
+  <Project Path="AgroConnect.Tests/AgroConnect.Tests.csproj" />
+</Solution>

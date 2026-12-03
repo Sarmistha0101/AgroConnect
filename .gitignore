@@ -1,0 +1,30 @@
+# .NET build files
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Local configuration and secrets
+/backend/AgroConnect.API/appsettings.json
+**/appsettings.Development.json
+**/.env
+**/.env.*
+!**/.env.example
+**/secrets.json
+
+# Frontend
+**/node_modules/
+**/dist/
+
+# Python
+**/__pycache__/
+**/.venv/
+**/venv/
+*.pyc
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
