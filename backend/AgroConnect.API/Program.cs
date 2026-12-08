@@ -1,4 +1,3 @@
-
 using AgroConnect.Application.Interfaces;
 using AgroConnect.Application.Services;
 using AgroConnect.Infrastructure.Identity;
@@ -10,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,8 +17,32 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 // 2. Register Swagger
+//builder.Services.AddEndpointsApiExplorer();
+//builder.Services.AddSwaggerGen();
+
+
+// 2. Register Swagger with JWT Authentication
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT token here."
+    });
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
+});
+
 
 // 3. Register SQL Server Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -81,21 +105,36 @@ builder.Services.AddAuthorization();
 // 10. Register Repositories
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
-
+builder.Services.AddScoped<ICropListingRepository, CropListingRepository>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+// Crop Category Dependency Injection
+builder.Services.AddScoped<ICropCategoryRepository, CropCategoryRepository>();
+builder.Services.AddScoped<ICropCategoryService, CropCategoryService>();
 // 11. Register Application Services
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICropListingService, CropListingService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();
 
-// 12. Seed Initial Identity Roles
+// Seed Initial Identity Roles and Admin User
 using (var scope = app.Services.CreateScope())
 {
-    var roleManager = scope.ServiceProvider
+    var services = scope.ServiceProvider;
+
+    var roleManager = services
         .GetRequiredService<RoleManager<IdentityRole>>();
 
+    var userManager = services
+        .GetRequiredService<UserManager<ApplicationUser>>();
+
     await IdentitySeeder.SeedRolesAsync(roleManager);
+
+    await IdentitySeeder.SeedAdminUserAsync(
+        userManager,
+        builder.Configuration);
 }
 
 // 13. Configure HTTP Request Pipeline

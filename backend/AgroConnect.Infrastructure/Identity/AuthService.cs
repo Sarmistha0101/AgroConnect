@@ -106,7 +106,6 @@ public class AuthService : IAuthService
     public async Task<LoginResponse> LoginAsync(
         LoginRequest request)
     {
-        // 1. Find user using email
         var user = await _userManager.FindByEmailAsync(
             request.Email);
 
@@ -116,7 +115,6 @@ public class AuthService : IAuthService
                 "Invalid email or password.");
         }
 
-        // 2. Verify password
         var isPasswordValid = await _userManager.CheckPasswordAsync(
             user,
             request.Password);
@@ -127,21 +125,17 @@ public class AuthService : IAuthService
                 "Invalid email or password.");
         }
 
-        // 3. Get user's assigned roles
         var roles = await _userManager.GetRolesAsync(user);
 
-        // 4. Generate JWT token
         var token = await _jwtTokenService.GenerateTokenAsync(
             user.Id,
             user.Email!,
             user.FullName,
             roles);
 
-        // 5. Calculate token expiration
         var expiresAt = DateTime.UtcNow.AddMinutes(
             _jwtSettings.ExpiryInMinutes);
 
-        // 6. Return login response
         return new LoginResponse
         {
             UserId = user.Id,
@@ -152,5 +146,35 @@ public class AuthService : IAuthService
             ExpiresAt = expiresAt,
             Message = "Login successful."
         };
+    }
+
+    // CHANGE PASSWORD
+    public async Task ChangePasswordAsync(
+        string userId,
+        ChangePasswordRequest request)
+    {
+        // 1. Find the currently authenticated user
+        var user = await _userManager.FindByIdAsync(userId);
+
+        if (user == null)
+        {
+            throw new ArgumentException("User not found.");
+        }
+
+        // 2. Verify current password and update it
+        var result = await _userManager.ChangePasswordAsync(
+            user,
+            request.CurrentPassword,
+            request.NewPassword);
+
+        // 3. Handle password validation errors
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(
+                "; ",
+                result.Errors.Select(error => error.Description));
+
+            throw new ArgumentException(errors);
+        }
     }
 }

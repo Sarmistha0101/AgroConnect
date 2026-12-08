@@ -18,10 +18,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<ProductCategory> ProductCategories { get; set; }
 
+    public DbSet<CropListing> CropListings { get; set; }
+
+    public DbSet<CropCategory> CropCategories { get; set; }
+
+    public DbSet<Order> Orders { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
+        // Product configuration
         modelBuilder.Entity<Product>(entity =>
         {
             entity.Property(p => p.Name)
@@ -36,11 +43,92 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(p => p.CategoryId);
         });
 
+        // ProductCategory configuration
         modelBuilder.Entity<ProductCategory>(entity =>
         {
             entity.Property(c => c.Name)
                 .IsRequired()
                 .HasMaxLength(100);
+        });
+
+        // CropListing configuration
+        modelBuilder.Entity<CropListing>(entity =>
+        {
+            entity.Property(c => c.CropName)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(c => c.Quantity)
+                .HasPrecision(18, 2);
+
+            entity.Property(c => c.PricePerUnit)
+                .HasPrecision(18, 2);
+
+            entity.Property(c => c.Unit)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(c => c.Status)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            entity.Property(c => c.FarmerId)
+                .IsRequired();
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(c => c.FarmerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // CropCategory configuration
+        modelBuilder.Entity<CropCategory>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+
+            entity.Property(c => c.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(c => c.Description)
+                .HasMaxLength(500);
+
+            entity.HasMany(c => c.CropListings)
+                .WithOne(c => c.CropCategory)
+                .HasForeignKey(c => c.CropCategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // Order configuration
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.Property(o => o.BuyerId)
+                .IsRequired();
+
+            entity.Property(o => o.Quantity)
+                .HasPrecision(18, 2);
+
+            entity.Property(o => o.PricePerUnit)
+                .HasPrecision(18, 2);
+
+            entity.Property(o => o.TotalAmount)
+                .HasPrecision(18, 2);
+
+            entity.Property(o => o.Status)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            // One CropListing can have many Orders
+            entity.HasOne(o => o.CropListing)
+                .WithMany()
+                .HasForeignKey(o => o.CropListingId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // One Buyer can have many Orders
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(o => o.BuyerId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
