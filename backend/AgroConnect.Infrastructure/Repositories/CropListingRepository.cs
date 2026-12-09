@@ -41,6 +41,18 @@ public class CropListingRepository : ICropListingRepository
             .FirstOrDefaultAsync(c => c.Id == id);
     }
 
+    // Get listings belonging to a specific farmer
+    public async Task<IEnumerable<CropListing>> GetByFarmerIdAsync(
+        string farmerId)
+    {
+        return await _context.CropListings
+            .AsNoTracking()
+            .Include(c => c.CropCategory)
+            .Where(c => c.FarmerId == farmerId)
+            .OrderByDescending(c => c.CreatedAt)
+            .ToListAsync();
+    }
+
     // Update Crop Listing
     public async Task<CropListing?> UpdateAsync(CropListing cropListing)
     {
@@ -60,7 +72,6 @@ public class CropListingRepository : ICropListingRepository
         existingListing.PricePerUnit = cropListing.PricePerUnit;
         existingListing.Location = cropListing.Location;
 
-        // Update category relationship
         existingListing.CropCategoryId = cropListing.CropCategoryId;
         existingListing.CropCategory = cropListing.CropCategory;
 
@@ -100,14 +111,12 @@ public class CropListingRepository : ICropListingRepository
             .Include(c => c.CropCategory)
             .Where(c => c.IsActive && c.Status == "Available");
 
-        // Filter by crop name
         if (!string.IsNullOrWhiteSpace(cropName))
         {
             query = query.Where(c =>
                 c.CropName.Contains(cropName));
         }
 
-        // Filter by location
         if (!string.IsNullOrWhiteSpace(location))
         {
             query = query.Where(c =>
@@ -115,27 +124,22 @@ public class CropListingRepository : ICropListingRepository
                 c.Location.Contains(location));
         }
 
-        // Filter by minimum price
         if (minPrice.HasValue)
         {
             query = query.Where(c =>
                 c.PricePerUnit >= minPrice.Value);
         }
 
-        // Filter by maximum price
         if (maxPrice.HasValue)
         {
             query = query.Where(c =>
                 c.PricePerUnit <= maxPrice.Value);
         }
 
-        // Count matching records before pagination
         int totalCount = await query.CountAsync();
 
-        // Calculate records to skip
         int skip = (page - 1) * pageSize;
 
-        // Retrieve requested page
         var items = await query
             .OrderBy(c => c.PricePerUnit)
             .ThenBy(c => c.Id)

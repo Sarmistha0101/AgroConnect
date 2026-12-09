@@ -80,7 +80,15 @@ public class CropListingService : ICropListingService
             .Where(c => c.IsActive)
             .Select(MapToResponse);
     }
+// Get Crop Listings belonging to a specific Farmer
+public async Task<IEnumerable<CropListingResponse>>
+    GetMyCropListingsAsync(string farmerId)
+{
+    var listings =
+        await _cropListingRepository.GetByFarmerIdAsync(farmerId);
 
+    return listings.Select(MapToResponse);
+}
     // Get Crop Listing By ID
     public async Task<CropListingResponse?> GetCropListingByIdAsync(
         int id)
@@ -125,6 +133,28 @@ public class CropListingService : ICropListingService
             ? null
             : MapToResponse(updatedListing);
     }
+
+// Update Crop Listing Availability (Active / Inactive)
+public async Task<CropListingResponse?> UpdateCropListingAvailabilityAsync(
+    int id,
+    bool isActive,
+    string farmerId)
+{
+    var listing = await _cropListingRepository.GetByIdAsync(id);
+
+    // Check whether the listing exists and belongs to this farmer
+    if (listing == null || listing.FarmerId != farmerId)
+    {
+        return null;
+    }
+
+    // Update availability
+    listing.IsActive = isActive;
+
+    var updatedListing = await _cropListingRepository.UpdateAsync(listing);
+
+    return updatedListing == null ? null : MapToResponse(updatedListing);
+}
 
     // Delete Crop Listing
     public async Task<bool> DeleteCropListingAsync(

@@ -63,7 +63,23 @@ catch (ArgumentException ex)
 
         return Ok(listings);
     }
+// GET: api/CropListings/my-listings
+// Only Farmers can view their own listings
+[Authorize(Roles = "Farmer")]
+[HttpGet("my-listings")]
+public async Task<IActionResult> GetMyCropListings()
+{
+    var farmerId = User.FindFirstValue(
+        ClaimTypes.NameIdentifier);
 
+    if (string.IsNullOrEmpty(farmerId))
+        return Unauthorized();
+
+    var listings =
+        await _cropListingService.GetMyCropListingsAsync(farmerId);
+
+    return Ok(listings);
+}
     // GET: api/CropListings/5
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetCropListingById(int id)
@@ -114,6 +130,34 @@ catch (ArgumentException ex)
 
         return Ok(listing);
     }
+
+// Update Crop Listing Availability (Active / Inactive)
+[Authorize(Roles = "Farmer")]
+[HttpPatch("{id:int}/availability")]
+public async Task<IActionResult> UpdateCropListingAvailability(
+    int id,
+    UpdateCropListingAvailabilityRequest request)
+{
+    var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrEmpty(farmerId))
+    {
+        return Unauthorized("Farmer identity not found.");
+    }
+
+    var updatedListing = await _cropListingService
+        .UpdateCropListingAvailabilityAsync(
+            id,
+            request.IsActive,
+            farmerId);
+
+    if (updatedListing == null)
+    {
+        return NotFound("Crop listing not found or you do not own this listing.");
+    }
+
+    return Ok(updatedListing);
+}
 
     // DELETE: api/CropListings/5
     // Farmers can delete only their own listings

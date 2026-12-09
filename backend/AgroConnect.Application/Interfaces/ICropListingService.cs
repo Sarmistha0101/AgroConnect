@@ -1,30 +1,46 @@
-namespace AgroConnect.Application.Interfaces;
+
 using AgroConnect.Application.DTOs.Common;
 using AgroConnect.Application.DTOs.CropListings;
 
+namespace AgroConnect.Application.Interfaces;
+
 public interface ICropListingService
 {
+    // Create Crop Listing
     Task<CropListingResponse> CreateCropListingAsync(
         CreateCropListingRequest request,
         string farmerId);
 
+    // Get All Crop Listings
     Task<IEnumerable<CropListingResponse>> GetAllCropListingsAsync();
 
+    // Get Crop Listings belonging to a specific Farmer
+    Task<IEnumerable<CropListingResponse>> GetMyCropListingsAsync(
+        string farmerId);
+
+    // Get Crop Listing By ID
     Task<CropListingResponse?> GetCropListingByIdAsync(int id);
 
+    // Update Crop Listing
     Task<CropListingResponse?> UpdateCropListingAsync(
         int id,
         CreateCropListingRequest request,
         string farmerId);
+        
 
+    // Delete Crop Listing
     Task<bool> DeleteCropListingAsync(int id, string farmerId);
+    Task<CropListingResponse?> UpdateCropListingAvailabilityAsync(
+    int id,
+    bool isActive,
+    string farmerId);
 
-   Task<PagedResponse<CropListingResponse>> SearchAsync(
-    string? cropName,
-    string? location,
-    decimal? minPrice,
-    decimal? maxPrice,
-    int page,
-    int pageSize);
-    
+    // Search Crop Listings with Pagination
+    Task<PagedResponse<CropListingResponse>> SearchAsync(
+        string? cropName,
+        string? location,
+        decimal? minPrice,
+        decimal? maxPrice,
+        int page,
+        int pageSize);
 }

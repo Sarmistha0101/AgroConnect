@@ -1,27 +1,46 @@
+
 using AgroConnect.Application.Interfaces;
 using AgroConnect.Application.Services;
 using AgroConnect.Infrastructure.Identity;
 using AgroConnect.Infrastructure.Persistence;
 using AgroConnect.Infrastructure.Repositories;
 using AgroConnect.Infrastructure.Settings;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using Microsoft.OpenApi;
+
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Register Controllers
+// ==========================================
+// 1. Configure CORS
+// ==========================================
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ReactFrontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+// ==========================================
+// 2. Register Controllers
+// ==========================================
+
 builder.Services.AddControllers();
 
-// 2. Register Swagger
-//builder.Services.AddEndpointsApiExplorer();
-//builder.Services.AddSwaggerGen();
+// ==========================================
+// 3. Configure Swagger with JWT Authentication
+// ==========================================
 
-
-// 2. Register Swagger with JWT Authentication
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -43,30 +62,47 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
+// ==========================================
+// 4. Configure SQL Server Database
+// ==========================================
 
-// 3. Register SQL Server Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// 4. Register Data Protection
+// ==========================================
+// 5. Register Data Protection
+// ==========================================
+
 builder.Services.AddDataProtection();
 
-// 5. Register ASP.NET Core Identity
+// ==========================================
+// 6. Configure ASP.NET Core Identity
+// ==========================================
+
 builder.Services
     .AddIdentityCore<ApplicationUser>()
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// 6. Configure JWT Settings
+// ==========================================
+// 7. Configure JWT Settings
+// ==========================================
+
 builder.Services.Configure<JwtSettings>(
     builder.Configuration.GetSection("Jwt"));
 
-// 7. Register JWT Token Service
+// ==========================================
+// 8. Register JWT Token Service
+// ==========================================
+
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
-// 8. Configure JWT Authentication
+// ==========================================
+// 9. Configure JWT Authentication
+// ==========================================
+
 var jwtSettings = builder.Configuration
     .GetSection("Jwt")
     .Get<JwtSettings>()!;
@@ -85,6 +121,7 @@ builder.Services
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
+
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(jwtSettings.Key)),
 
@@ -99,27 +136,47 @@ builder.Services
         };
     });
 
-// 9. Register Authorization
+// ==========================================
+// 10. Register Authorization
+// ==========================================
+
 builder.Services.AddAuthorization();
 
-// 10. Register Repositories
+// ==========================================
+// 11. Register Repositories
+// ==========================================
+
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<ICropListingRepository, CropListingRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
-// Crop Category Dependency Injection
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+
+// Crop Category Dependencies
 builder.Services.AddScoped<ICropCategoryRepository, CropCategoryRepository>();
 builder.Services.AddScoped<ICropCategoryService, CropCategoryService>();
-// 11. Register Application Services
+
+// ==========================================
+// 12. Register Application Services
+// ==========================================
+
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICropListingService, CropListingService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+// ==========================================
+// 13. Build Application
+// ==========================================
 
 var app = builder.Build();
 
-// Seed Initial Identity Roles and Admin User
+// ==========================================
+// 14. Seed Initial Identity Roles and Admin
+// ==========================================
+
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -137,7 +194,10 @@ using (var scope = app.Services.CreateScope())
         builder.Configuration);
 }
 
-// 13. Configure HTTP Request Pipeline
+// ==========================================
+// 15. Configure HTTP Request Pipeline
+// ==========================================
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -146,10 +206,21 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// IMPORTANT: CORS must run before Authentication and Authorization.
+app.UseCors("ReactFrontend");
+
 app.UseAuthentication();
+
 app.UseAuthorization();
 
-// 14. Map Controllers
+// ==========================================
+// 16. Map Controllers
+// ==========================================
+
 app.MapControllers();
+
+// ==========================================
+// 17. Run Application
+// ==========================================
 
 app.Run();
