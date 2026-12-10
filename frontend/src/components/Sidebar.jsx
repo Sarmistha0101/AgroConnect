@@ -1,5 +1,21 @@
 
-function Sidebar({ activePage, onNavigate }) {
+function Sidebar({ activePage, onNavigate, role }) {
+
+  const farmerMenu = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'crop-listings', label: 'My Crop Listings' },
+  { id: 'marketplace', label: 'Marketplace' },
+  { id: 'farmer-orders', label: 'My Orders' }
+]
+
+  const buyerMenu = [
+    { id: 'marketplace', label: 'Marketplace' },
+    { id: 'my-orders', label: 'My Orders' }
+  ]
+
+  const menuItems =
+    role === 'Farmer' ? farmerMenu : buyerMenu
+
   return (
     <aside className="sidebar">
 
@@ -8,52 +24,41 @@ function Sidebar({ activePage, onNavigate }) {
       <p className="sidebar-title">MAIN MENU</p>
 
       <ul>
-        <li>
-          <button
-            className={`sidebar-link ${
-              activePage === 'dashboard' ? 'active' : ''
-            }`}
-            onClick={() => onNavigate('dashboard')}
-          >
-            Dashboard
-          </button>
-        </li>
-
-        <li>
-          <button
-            className={`sidebar-link ${
-              activePage === 'crop-listings' ? 'active' : ''
-            }`}
-            onClick={() => onNavigate('crop-listings')}
-          >
-            My Crop Listings
-          </button>
-        </li>
-
-        <li>
-          <button
-            className={`sidebar-link ${
-              activePage === 'marketplace' ? 'active' : ''
-            }`}
-            onClick={() => onNavigate('marketplace')}
-          >
-            Marketplace
-          </button>
-        </li>
-
-        <li>My Orders</li>
-        <li>Revenue</li>
-        <li>Weather Forecast</li>
-        <li>Crop Disease Detection</li>
-        <li>Expert Assistance</li>
-        <li>Community Forum</li>
+        {menuItems.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              className={`sidebar-link ${
+                activePage === item.id ? 'active' : ''
+              }`}
+              onClick={() => onNavigate(item.id)}
+            >
+              {item.label}
+            </button>
+          </li>
+        ))}
       </ul>
 
       <p className="sidebar-title">ACCOUNT</p>
 
       <ul>
-        <li>My Profile</li>
-        <li>Settings</li>
+        <li>
+  <button
+    type="button"
+    className={`sidebar-link ${
+      activePage === 'profile' ? 'active' : ''
+    }`}
+    onClick={() => onNavigate('profile')}
+  >
+    My Profile
+  </button>
+</li>
+
+        <li>
+          <span className="sidebar-link">
+            Settings
+          </span>
+        </li>
       </ul>
 
     </aside>

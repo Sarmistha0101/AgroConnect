@@ -35,3 +35,26 @@ export const cancelBuyerOrder = async (id) => {
 
   return response.data
 }
+
+ 
+// Get all orders received by the logged-in farmer
+export const getFarmerOrders = async () => {
+  const response = await axiosInstance.get('/Orders/farmer')
+
+  return response.data
+}
+
+// Update the status of a farmer's order
+export const updateFarmerOrderStatus = async (id, status) => {
+  const response = await axiosInstance.put(
+    `/Orders/${id}/status`,
+    status,
+    {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    }
+  )
+
+  return response.data
+}

@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { loginUser } from '../services/authService'
 
@@ -23,18 +22,32 @@ function Login({ onLoginSuccess }) {
 
       const userData = await loginUser(email, password)
 
-      // Allow only Farmer accounts
+      // Get roles returned by the backend
       const roles = Array.isArray(userData.roles)
         ? userData.roles
-        : [userData.role].filter(Boolean)
+        : []
 
-      if (!roles.includes('Farmer')) {
+      // Allow Farmer and Buyer accounts
+      const allowedRoles = ['Farmer', 'Buyer']
+
+      const userRole = roles.find(role =>
+        allowedRoles.includes(role)
+      )
+
+      if (!userRole) {
         localStorage.removeItem('accessToken')
-        setError('Access denied. Please use a Farmer account.')
+        setError(
+          'Access denied. Only Farmer and Buyer accounts are allowed.'
+        )
         return
       }
 
-      onLoginSuccess(userData)
+      // Pass user details and role to App.jsx
+      onLoginSuccess({
+        ...userData,
+        role: userRole
+      })
+
     } catch (error) {
       setError(
         error.response?.status === 401
@@ -49,12 +62,18 @@ function Login({ onLoginSuccess }) {
   return (
     <div className="login-page">
       <div className="login-card">
+
         <h1>🌱 AgroConnect</h1>
-        <p className="login-subtitle">Farmer Login</p>
+
+        <p className="login-subtitle">
+          Farmer & Buyer Login
+        </p>
 
         <form onSubmit={handleSubmit}>
+
           <div className="form-group">
             <label htmlFor="email">Email Address</label>
+
             <input
               id="email"
               type="email"
@@ -67,6 +86,7 @@ function Login({ onLoginSuccess }) {
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
+
             <input
               id="password"
               type="password"
@@ -77,16 +97,22 @@ function Login({ onLoginSuccess }) {
             />
           </div>
 
-          {error && <p className="login-error">{error}</p>}
+          {error && (
+            <p className="login-error">
+              {error}
+            </p>
+          )}
 
           <button type="submit" disabled={loading}>
             {loading ? 'Logging in...' : 'Login'}
           </button>
+
         </form>
 
         <p className="login-footer">
           Connecting Farmers and Buyers
         </p>
+
       </div>
     </div>
   )

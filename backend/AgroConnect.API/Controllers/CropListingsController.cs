@@ -12,13 +12,14 @@ namespace AgroConnect.API.Controllers;
 public class CropListingsController : ControllerBase
 {
     private readonly ICropListingService _cropListingService;
-
+private readonly IWebHostEnvironment _environment;
     public CropListingsController(
-        ICropListingService cropListingService)
-    {
-        _cropListingService = cropListingService;
-    }
-
+    ICropListingService cropListingService,
+    IWebHostEnvironment environment)
+{
+    _cropListingService = cropListingService;
+    _environment = environment;
+}
     // POST: api/CropListings
     // Only Farmers can create crop listings
     [Authorize(Roles = "Farmer")]
@@ -158,6 +159,133 @@ public async Task<IActionResult> UpdateCropListingAvailability(
 
     return Ok(updatedListing);
 }
+
+
+    // POST: api/CropListings/5/image
+    // Only the owner of a listing can upload its image
+    [Authorize(Roles = "Farmer")]
+    [HttpPost("{id:int}/image")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> UploadCropListingImage(
+    int id,
+    IFormFile image)
+    {
+        var farmerId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(farmerId))
+        {
+            return Unauthorized();
+        }
+
+        if (image == null || image.Length == 0)
+        {
+            return BadRequest(new
+            {
+                message = "Please select an image."
+            });
+        }
+
+        // Maximum file size: 5 MB
+        if (image.Length > 5 * 1024 * 1024)
+        {
+            return BadRequest(new
+            {
+                message = "Image size cannot exceed 5 MB."
+            });
+        }
+
+        // Allow only supported image extensions
+        var allowedExtensions = new[]
+        {
+            ".jpg", ".jpeg", ".png", ".webp"
+        };
+
+        var extension = Path.GetExtension(image.FileName)
+            .ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(extension))
+        {
+            return BadRequest(new
+            {
+                message = "Only JPG, JPEG, PNG and WebP images are allowed."
+            });
+        }
+
+        // Validate the declared image content type
+        var allowedContentTypes = new[]
+        {
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        };
+
+        if (!allowedContentTypes.Contains(image.ContentType.ToLowerInvariant()))
+        {
+            return BadRequest(new
+            {
+                message = "Invalid image content type."
+            });
+        }
+
+        // Create the upload directory
+        var uploadFolder = Path.Combine(
+            _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot"),
+            "uploads",
+            "crops");
+
+        Directory.CreateDirectory(uploadFolder);
+
+        // Generate a unique filename
+        var fileName = $"{Guid.NewGuid()}{extension}";
+
+        var filePath = Path.Combine(uploadFolder, fileName);
+
+        // Save the image
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await image.CopyToAsync(stream);
+        }
+
+        // Store the public URL in the database
+        var imageUrl = $"/uploads/crops/{fileName}";
+
+        try
+        {
+            var updatedListing =
+                await _cropListingService.UpdateCropListingImageAsync(
+                    id,
+                    imageUrl,
+                    farmerId);
+
+            if (updatedListing == null)
+            {
+                System.IO.File.Delete(filePath);
+
+                return NotFound(new
+                {
+                    message = "Crop listing not found or you do not own it."
+                });
+            }
+
+            return Ok(new
+            {
+                message = "Crop image uploaded successfully.",
+                imageUrl = updatedListing.ImageUrl,
+                listing = updatedListing
+            });
+        }
+        catch
+        {
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+
+            throw;
+        }
+    }
+
 
     // DELETE: api/CropListings/5
     // Farmers can delete only their own listings

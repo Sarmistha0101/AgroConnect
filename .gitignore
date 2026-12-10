@@ -28,3 +28,6 @@
 *.tmp
 .DS_Store
 Thumbs.db
+
+# User-uploaded crop images
+/backend/AgroConnect.API/wwwroot/uploads/crops/

@@ -170,7 +170,30 @@ public async Task<CropListingResponse?> UpdateCropListingAvailabilityAsync(
 
         return await _cropListingRepository.DeleteAsync(id);
     }
+    // Update Crop Listing Image
+    public async Task<CropListingResponse?> UpdateCropListingImageAsync(
+        int id,
+        string imageUrl,
+        string farmerId)
+    {
+        var listing = await _cropListingRepository.GetByIdAsync(id);
 
+        // Check whether the listing exists and belongs to this farmer
+        if (listing == null || listing.FarmerId != farmerId)
+        {
+            return null;
+        }
+
+        // Save the image URL
+        listing.ImageUrl = imageUrl;
+
+        var updatedListing =
+            await _cropListingRepository.UpdateAsync(listing);
+
+        return updatedListing == null
+            ? null
+            : MapToResponse(updatedListing);
+    }
     // Map Entity to Response DTO
     private static CropListingResponse MapToResponse(
         CropListing listing)
@@ -184,6 +207,7 @@ public async Task<CropListingResponse?> UpdateCropListingAvailabilityAsync(
             Unit = listing.Unit,
             PricePerUnit = listing.PricePerUnit,
             Location = listing.Location,
+            ImageUrl = listing.ImageUrl,
             Status = listing.Status,
             IsActive = listing.IsActive,
             CreatedAt = listing.CreatedAt,

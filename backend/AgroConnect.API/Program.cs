@@ -206,6 +206,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseStaticFiles();
 // IMPORTANT: CORS must run before Authentication and Authorization.
 app.UseCors("ReactFrontend");
 

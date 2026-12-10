@@ -26,14 +26,15 @@ public interface ICropListingService
         int id,
         CreateCropListingRequest request,
         string farmerId);
-        
 
     // Delete Crop Listing
     Task<bool> DeleteCropListingAsync(int id, string farmerId);
+
+    // Update Crop Listing Availability
     Task<CropListingResponse?> UpdateCropListingAvailabilityAsync(
-    int id,
-    bool isActive,
-    string farmerId);
+        int id,
+        bool isActive,
+        string farmerId);
 
     // Search Crop Listings with Pagination
     Task<PagedResponse<CropListingResponse>> SearchAsync(
@@ -43,4 +44,10 @@ public interface ICropListingService
         decimal? maxPrice,
         int page,
         int pageSize);
+
+    // Update Crop Listing Image
+    Task<CropListingResponse?> UpdateCropListingImageAsync(
+        int id,
+        string imageUrl,
+        string farmerId);
 }

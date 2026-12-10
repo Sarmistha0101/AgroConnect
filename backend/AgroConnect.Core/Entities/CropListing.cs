@@ -17,6 +17,9 @@ public class CropListing
 
     public string? Location { get; set; }
 
+    // Uploaded crop image URL
+public string? ImageUrl { get; set; }
+
     public string Status { get; set; } = "Available";
 
     public bool IsActive { get; set; } = true;
