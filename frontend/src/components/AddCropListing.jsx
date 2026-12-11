@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import {
   getCropCategories,
   createCropListing,
-  updateCropListing
+  updateCropListing,
+  uploadCropListingImage
 } from '../services/cropListingService'
 
 // Initial form values
@@ -38,6 +39,33 @@ function AddCropListing({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+
+  // Image states
+  const [selectedImage, setSelectedImage] = useState(null)
+  const [imagePreview, setImagePreview] = useState('')
+
+  // Load existing image when editing
+  useEffect(() => {
+    if (editingListing?.imageUrl) {
+      setImagePreview(
+        `http://localhost:5000${editingListing.imageUrl}`
+      )
+    } else {
+      setImagePreview('')
+    }
+
+    setSelectedImage(null)
+  }, [editingListing])
+
+  // Generate selected image preview
+  useEffect(() => {
+    if (!selectedImage) return
+
+    const previewUrl = URL.createObjectURL(selectedImage)
+    setImagePreview(previewUrl)
+
+    return () => URL.revokeObjectURL(previewUrl)
+  }, [selectedImage])
 
   // Load crop categories
   useEffect(() => {
@@ -90,6 +118,54 @@ function AddCropListing({
     setSuccess('')
   }
 
+  // Handle image selection
+  const handleImageChange = (event) => {
+    const file = event.target.files[0]
+
+    if (!file) return
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ]
+
+    if (!allowedTypes.includes(file.type)) {
+      setError('Only JPG, PNG and WebP images are allowed.')
+      event.target.value = ''
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Image size cannot exceed 5 MB.')
+      event.target.value = ''
+      return
+    }
+
+    setSelectedImage(file)
+    setError('')
+    setSuccess('')
+  }
+
+  // Remove selected image
+  const handleRemoveImage = () => {
+    setSelectedImage(null)
+
+    setImagePreview(
+      editingListing?.imageUrl
+        ? `http://localhost:5000${editingListing.imageUrl}`
+        : ''
+    )
+
+    const imageInput = document.getElementById('cropImage')
+
+    if (imageInput) {
+      imageInput.value = ''
+    }
+
+    setError('')
+  }
+
   // Submit form
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -134,18 +210,42 @@ function AddCropListing({
     try {
       setSubmitting(true)
 
+      let savedListing
+
       if (isEditing) {
-        await updateCropListing(
+        savedListing = await updateCropListing(
           editingListing.id,
           listingData
         )
-
-        setSuccess('Crop listing updated successfully!')
       } else {
-        await createCropListing(listingData)
-
-        setSuccess('Crop listing created successfully!')
+        savedListing = await createCropListing(listingData)
       }
+
+      // Upload image after saving the crop listing
+      if (selectedImage) {
+        const listingId = isEditing
+          ? editingListing.id
+          : savedListing?.id
+
+        if (!listingId) {
+          throw new Error(
+            'Crop listing was saved, but its ID was not returned. Image upload could not continue.'
+          )
+        }
+
+        await uploadCropListingImage(
+          listingId,
+          selectedImage
+        )
+      }
+
+      setSuccess(
+        isEditing
+          ? 'Crop listing updated successfully!'
+          : 'Crop listing created successfully!'
+      )
+
+      setSelectedImage(null)
 
       if (onListingAdded) {
         await onListingAdded()
@@ -168,6 +268,7 @@ function AddCropListing({
       } else {
         setError(
           err.response?.data?.message ||
+          err.message ||
           `Unable to ${isEditing ? 'update' : 'create'} crop listing.`
         )
       }
@@ -348,6 +449,42 @@ function AddCropListing({
               maxLength={1000}
               rows={4}
             />
+          </div>
+
+          {/* Crop Image Upload */}
+          <div className="form-group crop-image-upload">
+            <label htmlFor="cropImage">
+              Crop Image
+            </label>
+
+            <input
+              id="cropImage"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleImageChange}
+            />
+
+            <small>
+              Supported formats: JPG, PNG and WebP. Maximum size: 5 MB.
+            </small>
+
+            {/* Image Preview */}
+            {imagePreview && (
+              <div className="crop-image-preview">
+                <img
+                  src={imagePreview}
+                  alt="Crop preview"
+                />
+
+                <button
+                  type="button"
+                  className="remove-crop-image"
+                  onClick={handleRemoveImage}
+                >
+                  Remove Selected Image
+                </button>
+              </div>
+            )}
           </div>
 
         </div>

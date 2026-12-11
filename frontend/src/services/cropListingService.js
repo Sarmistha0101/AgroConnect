@@ -58,3 +58,22 @@ export const getAllCropListings = async () => {
   const response = await axiosInstance.get('/CropListings')
   return response.data
 }
+
+// Upload crop listing image
+export const uploadCropListingImage = async (id, imageFile) => {
+  const formData = new FormData()
+
+  formData.append('image', imageFile)
+
+  const response = await axiosInstance.post(
+    `/CropListings/${id}/image`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    }
+  )
+
+  return response.data
+}

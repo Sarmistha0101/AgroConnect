@@ -1758,3 +1758,51 @@ nav p {
   font-size: 13px;
   color: #b8c9bd;
 }
+
+/* Crop Listing Image Upload */
+.crop-image-upload {
+  grid-column: 1 / -1;
+}
+
+.crop-image-upload input[type="file"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px dashed rgba(104, 190, 128, 0.6);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #d1e0d5;
+  cursor: pointer;
+}
+
+.crop-image-upload small {
+  color: #a9c5ae;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.crop-image-preview {
+  margin-top: 15px;
+}
+
+.crop-image-preview img {
+  width: 220px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 2px solid rgba(104, 190, 128, 0.5);
+}
+
+.remove-crop-image {
+  display: block;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #a93226;
+  color: white;
+  cursor: pointer;
+}
+
+.remove-crop-image:hover {
+  background: #922b21;
+}
