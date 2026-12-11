@@ -1806,3 +1806,316 @@ nav p {
 .remove-crop-image:hover {
   background: #922b21;
 }
+
+
+/* ===================================
+   FARMER PROBLEM REPORTS
+=================================== */
+
+.problem-reports-container {
+  width: 100%;
+  padding: 10px 0 30px;
+}
+
+.problem-page-heading {
+  margin-bottom: 25px;
+}
+
+.problem-page-heading h2 {
+  color: #e4f2e7;
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+.problem-page-heading p {
+  color: #a9c5ae;
+  font-size: 14px;
+}
+
+.problem-form-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(104, 190, 128, 0.25);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 30px;
+}
+
+.problem-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.problem-form-group label,
+.expert-response-section label {
+  color: #d1e0d5;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.problem-form-group input,
+.problem-form-group textarea,
+.expert-response-section textarea,
+.expert-response-section select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid rgba(104, 190, 128, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e4f2e7;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.problem-form-group input:focus,
+.problem-form-group textarea:focus,
+.expert-response-section textarea:focus,
+.expert-response-section select:focus {
+  border-color: #68be80;
+}
+
+.problem-form-group textarea,
+.expert-response-section textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.problem-form-group input::placeholder,
+.problem-form-group textarea::placeholder,
+.expert-response-section textarea::placeholder {
+  color: #91aa97;
+}
+
+.problem-submit-button {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #287a43;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.problem-submit-button:hover {
+  background: #359653;
+}
+
+.problem-submit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.problem-error {
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  border-radius: 8px;
+  background: rgba(169, 50, 38, 0.15);
+  border: 1px solid rgba(220, 90, 75, 0.4);
+  color: #ffaaa0;
+}
+
+.problem-success {
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  border-radius: 8px;
+  background: rgba(40, 122, 67, 0.18);
+  border: 1px solid rgba(104, 190, 128, 0.4);
+  color: #a9e8b9;
+}
+
+/* ===================================
+   PROBLEM REPORT LIST
+=================================== */
+
+.my-problem-reports {
+  margin-top: 30px;
+}
+
+.my-problem-reports h2 {
+  color: #e4f2e7;
+  margin-bottom: 18px;
+}
+
+.problem-report-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.problem-report-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(104, 190, 128, 0.25);
+  border-radius: 14px;
+  padding: 22px;
+}
+
+.problem-report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.problem-report-header h3 {
+  color: #e4f2e7;
+  margin-bottom: 5px;
+}
+
+.problem-report-header span {
+  color: #a9c5ae;
+  font-size: 12px;
+}
+
+.problem-status {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.problem-status.pending {
+  background: rgba(230, 170, 55, 0.15);
+  color: #f3ca73;
+}
+
+.problem-status.in-progress {
+  background: rgba(55, 140, 220, 0.15);
+  color: #8bc5ff;
+}
+
+.problem-status.resolved {
+  background: rgba(40, 160, 85, 0.18);
+  color: #8ce5a6;
+}
+
+.problem-report-description {
+  margin-bottom: 20px;
+}
+
+.problem-report-description strong {
+  display: block;
+  color: #d1e0d5;
+  margin-bottom: 8px;
+}
+
+.problem-report-description p {
+  color: #b8cbbd;
+  line-height: 1.7;
+}
+
+.expert-response-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.expert-response-section select {
+  cursor: pointer;
+}
+
+.expert-response-section select option {
+  background: #173d28;
+  color: white;
+}
+
+.no-expert-response {
+  margin-top: 15px;
+  padding: 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #a9c5ae;
+}
+
+.expert-response-section strong {
+  color: #9ce4ac;
+}
+
+.expert-response-section p {
+  color: #d1e0d5;
+  line-height: 1.7;
+}
+
+.problem-empty {
+  padding: 35px 20px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(104, 190, 128, 0.4);
+  border-radius: 12px;
+  color: #a9c5ae;
+}
+
+.problem-empty h3 {
+  color: #e4f2e7;
+  margin-bottom: 10px;
+}
+
+.problem-report-date {
+  margin-top: 18px;
+  color: #91aa97;
+  font-size: 12px;
+}
+
+/* ===================================
+   RESPONSIVE DESIGN
+=================================== */
+
+@media (max-width: 768px) {
+  .problem-form-card,
+  .problem-report-card {
+    padding: 16px;
+  }
+
+  .problem-report-header {
+    align-items: flex-start;
+  }
+
+  .problem-page-heading h2 {
+    font-size: 20px;
+  }
+}
+
+
+/* Farmer Problem Report Image Preview */
+.problem-image-preview {
+  margin-top: 15px;
+  width: 100%;
+  max-width: 350px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.problem-image-preview img {
+  display: block;
+  width: 100%;
+  max-height: 250px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* Uploaded Image in Problem Report Card */
+.problem-report-image {
+  margin-top: 20px;
+}
+
+.problem-report-image strong {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.problem-report-image img {
+  display: block;
+  width: 100%;
+  max-width: 450px;
+  max-height: 300px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+

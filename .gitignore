@@ -31,3 +31,6 @@ Thumbs.db
 
 # User-uploaded crop images
 /backend/AgroConnect.API/wwwroot/uploads/crops/
+
+# Ignore user-uploaded images and files
+backend/AgroConnect.API/wwwroot/uploads/

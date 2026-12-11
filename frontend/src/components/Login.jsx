@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { loginUser } from '../services/authService'
 
@@ -27,8 +28,12 @@ function Login({ onLoginSuccess }) {
         ? userData.roles
         : []
 
-      // Allow Farmer and Buyer accounts
-      const allowedRoles = ['Farmer', 'Buyer']
+      // Allow all supported account roles
+      const allowedRoles = [
+        'Farmer',
+        'Buyer',
+        'AgriculturalExpert'
+      ]
 
       const userRole = roles.find(role =>
         allowedRoles.includes(role)
@@ -36,8 +41,10 @@ function Login({ onLoginSuccess }) {
 
       if (!userRole) {
         localStorage.removeItem('accessToken')
+        localStorage.removeItem('userRole')
+
         setError(
-          'Access denied. Only Farmer and Buyer accounts are allowed.'
+          'Access denied. Your account does not have an allowed role.'
         )
         return
       }
@@ -66,7 +73,7 @@ function Login({ onLoginSuccess }) {
         <h1>🌱 AgroConnect</h1>
 
         <p className="login-subtitle">
-          Farmer & Buyer Login
+          Farmer, Buyer & Agricultural Expert Login
         </p>
 
         <form onSubmit={handleSubmit}>
@@ -110,7 +117,7 @@ function Login({ onLoginSuccess }) {
         </form>
 
         <p className="login-footer">
-          Connecting Farmers and Buyers
+          Connecting Farmers, Buyers and Experts
         </p>
 
       </div>

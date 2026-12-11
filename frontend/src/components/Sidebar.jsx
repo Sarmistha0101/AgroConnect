@@ -1,24 +1,31 @@
 
 function Sidebar({ activePage, onNavigate, role }) {
-
   const farmerMenu = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'crop-listings', label: 'My Crop Listings' },
-  { id: 'marketplace', label: 'Marketplace' },
-  { id: 'farmer-orders', label: 'My Orders' }
-]
+    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'crop-listings', label: 'My Crop Listings' },
+    { id: 'marketplace', label: 'Marketplace' },
+    { id: 'farmer-orders', label: 'My Orders' },
+    { id: 'problem-reports', label: 'Farming Problems' }
+  ]
 
   const buyerMenu = [
     { id: 'marketplace', label: 'Marketplace' },
     { id: 'my-orders', label: 'My Orders' }
   ]
 
+  const expertMenu = [
+    { id: 'expert-reports', label: 'Farmer Problem Reports' }
+  ]
+
   const menuItems =
-    role === 'Farmer' ? farmerMenu : buyerMenu
+    role === 'Farmer'
+      ? farmerMenu
+      : role === 'AgriculturalExpert'
+        ? expertMenu
+        : buyerMenu
 
   return (
     <aside className="sidebar">
-
       <h2>AgroConnect</h2>
 
       <p className="sidebar-title">MAIN MENU</p>
@@ -43,16 +50,16 @@ function Sidebar({ activePage, onNavigate, role }) {
 
       <ul>
         <li>
-  <button
-    type="button"
-    className={`sidebar-link ${
-      activePage === 'profile' ? 'active' : ''
-    }`}
-    onClick={() => onNavigate('profile')}
-  >
-    My Profile
-  </button>
-</li>
+          <button
+            type="button"
+            className={`sidebar-link ${
+              activePage === 'profile' ? 'active' : ''
+            }`}
+            onClick={() => onNavigate('profile')}
+          >
+            My Profile
+          </button>
+        </li>
 
         <li>
           <span className="sidebar-link">
@@ -60,7 +67,6 @@ function Sidebar({ activePage, onNavigate, role }) {
           </span>
         </li>
       </ul>
-
     </aside>
   )
 }

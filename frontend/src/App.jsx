@@ -1,4 +1,4 @@
-import MyOrders from './components/MyOrders'
+
 import { useEffect, useState } from 'react'
 import './App.css'
 
@@ -11,14 +11,15 @@ import MyCropListings from './components/MyCropListings'
 import BrowseCropListings from './components/BrowseCropListings'
 import Login from './components/Login'
 import FarmerOrders from './components/FarmerOrders'
+import MyOrders from './components/MyOrders'
+import Profile from './components/Profile'
+import FarmerProblemReports from './components/FarmerProblemReports'
+import AgriculturalExpertReports from './components/AgriculturalExpertReports'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
 
-import Profile from './components/Profile'
-
 function App() {
-
   // Check login status
   const [isLoggedIn, setIsLoggedIn] = useState(
     () => Boolean(localStorage.getItem('accessToken'))
@@ -29,21 +30,23 @@ function App() {
     () => localStorage.getItem('userRole') || ''
   )
 
+  // Current page
+  const [activePage, setActivePage] = useState(() => {
+    const role = localStorage.getItem('userRole')
+
+    if (role === 'Farmer') return 'dashboard'
+    if (role === 'AgriculturalExpert') return 'expert-reports'
+
+    return 'marketplace'
+  })
+
   // Dashboard information
   const [dashboardData, setDashboardData] = useState(null)
-
-  // Loading state
   const [loading, setLoading] = useState(false)
-
-  // Error message
   const [error, setError] = useState('')
-
-  // Current page
-  const [activePage, setActivePage] = useState('dashboard')
 
   // Fetch dashboard only for Farmers
   useEffect(() => {
-
     if (!isLoggedIn || userRole !== 'Farmer') {
       return
     }
@@ -55,9 +58,7 @@ function App() {
 
         const data = await getFarmerDashboard()
         setDashboardData(data)
-
       } catch (error) {
-
         if (error.response?.status === 401) {
           localStorage.removeItem('accessToken')
           localStorage.removeItem('userRole')
@@ -67,32 +68,24 @@ function App() {
           setIsLoggedIn(false)
 
           setError('Your session has expired. Please log in again.')
-
         } else if (error.response?.status === 403) {
           setError(
             'Access denied. This dashboard is only available to Farmers.'
           )
-
         } else {
           console.error('Dashboard Error:', error)
-
-          setError(
-            'Unable to load dashboard data. Please try again.'
-          )
+          setError('Unable to load dashboard data. Please try again.')
         }
-
       } finally {
         setLoading(false)
       }
     }
 
     fetchDashboard()
-
   }, [isLoggedIn, userRole])
 
   // Called after successful login
   const handleLoginSuccess = (userData) => {
-
     const role = userData.role
 
     localStorage.setItem('userRole', role)
@@ -101,23 +94,40 @@ function App() {
     setDashboardData(null)
     setError('')
 
-    // Farmers start on Dashboard.
-    // Buyers start on Marketplace.
-    setActivePage(
-      role === 'Farmer' ? 'dashboard' : 'marketplace'
-    )
+    if (role === 'Farmer') {
+      setActivePage('dashboard')
+    } else if (role === 'AgriculturalExpert') {
+      setActivePage('expert-reports')
+    } else {
+      setActivePage('marketplace')
+    }
 
     setIsLoggedIn(true)
   }
 
   // Sidebar navigation
   const handleNavigate = (page) => {
+    const allowedPages = {
+      Farmer: [
+        'dashboard',
+        'crop-listings',
+        'marketplace',
+        'farmer-orders',
+        'problem-reports',
+        'profile'
+      ],
+      Buyer: [
+        'marketplace',
+        'my-orders',
+        'profile'
+      ],
+      AgriculturalExpert: [
+        'expert-reports',
+        'profile'
+      ]
+    }
 
-    // Buyers cannot access Farmer-only pages
-    if (
-      userRole === 'Buyer' &&
-      !['marketplace', 'my-orders'].includes(page)
-    ) {
+    if (!allowedPages[userRole]?.includes(page)) {
       return
     }
 
@@ -126,7 +136,6 @@ function App() {
 
   // Logout
   const handleLogout = () => {
-
     localStorage.removeItem('accessToken')
     localStorage.removeItem('userRole')
 
@@ -137,9 +146,8 @@ function App() {
     setError('')
   }
 
-  // Page details based on role
+  // Page details
   const pageDetails = {
-
     dashboard: {
       title: 'Farmer Dashboard',
       description: 'Welcome! Here is your farming business overview.'
@@ -156,39 +164,45 @@ function App() {
     },
 
     profile: {
-  title: 'My Profile',
-  description: 'View your personal account information.'
-},
+      title: 'My Profile',
+      description: 'View your personal account information.'
+    },
 
-'my-orders': {
-  title: 'My Orders',
-  description: 'View and track the orders you have placed.'
-},
+    'my-orders': {
+      title: 'My Orders',
+      description: 'View and track the orders you have placed.'
+    },
 
-'farmer-orders': {
-  title: 'Farmer Orders',
-  description: 'Manage orders received from buyers.'
-},
+    'farmer-orders': {
+      title: 'Farmer Orders',
+      description: 'Manage orders received from buyers.'
+    },
+
+    'problem-reports': {
+      title: 'Farming Problems',
+      description: 'Submit farming issues and view expert advice.'
+    },
+
+    'expert-reports': {
+      title: 'Farmer Problem Reports',
+      description: 'Review farming issues and provide expert guidance.'
+    }
   }
 
   const currentPage =
     pageDetails[activePage] || pageDetails.marketplace
 
   // Show login page if not authenticated
-  // Also ask the user to log in again if their role is not stored.
   if (!isLoggedIn || !userRole) {
     return <Login onLoginSuccess={handleLoginSuccess} />
   }
 
-  // Main application
   return (
     <div>
-
       {/* Top Navigation */}
       <Navbar />
 
       <div className="dashboard-layout">
-
         {/* Sidebar */}
         <Sidebar
           activePage={activePage}
@@ -198,10 +212,8 @@ function App() {
 
         {/* Main Content */}
         <main className="dashboard-main">
-
           {/* Page Heading */}
           <div className="dashboard-heading">
-
             <div>
               <h1>{currentPage.title}</h1>
               <p>{currentPage.description}</p>
@@ -214,7 +226,6 @@ function App() {
             >
               Logout
             </button>
-
           </div>
 
           {/* Farmer Dashboard */}
@@ -224,9 +235,7 @@ function App() {
                 {loading && <p>Loading dashboard...</p>}
 
                 {error && (
-                  <p className="error-message">
-                    {error}
-                  </p>
+                  <p className="error-message">{error}</p>
                 )}
 
                 {!loading && !error && dashboardData && (
@@ -249,33 +258,42 @@ function App() {
               <MyCropListings />
             )}
 
-          {/* Marketplace - Both Farmers and Buyers */}
-          {activePage === 'marketplace' && (
-            <BrowseCropListings role={userRole} />
-          )}
+          {/* Marketplace */}
+          {(userRole === 'Farmer' || userRole === 'Buyer') &&
+            activePage === 'marketplace' && (
+              <BrowseCropListings role={userRole} />
+            )}
 
           {/* Farmer Incoming Orders */}
-{userRole === 'Farmer' &&
-  activePage === 'farmer-orders' && (
-    <FarmerOrders />
-  )}
+          {userRole === 'Farmer' &&
+            activePage === 'farmer-orders' && (
+              <FarmerOrders />
+            )}
 
-          
-{/* Buyer Orders */}
-{userRole === 'Buyer' &&
-  activePage === 'my-orders' && (
-    <MyOrders />
-  )}
+          {/* Buyer Orders */}
+          {userRole === 'Buyer' &&
+            activePage === 'my-orders' && (
+              <MyOrders />
+            )}
 
-  {/* User Profile */}
-{activePage === 'profile' && (
-  <Profile />
-)}
+          {/* Farmer Problem Reports */}
+          {userRole === 'Farmer' &&
+            activePage === 'problem-reports' && (
+              <FarmerProblemReports />
+            )}
 
+          {/* Agricultural Expert Reports */}
+          {userRole === 'AgriculturalExpert' &&
+            activePage === 'expert-reports' && (
+              <AgriculturalExpertReports />
+            )}
+
+          {/* User Profile */}
+          {activePage === 'profile' && (
+            <Profile />
+          )}
         </main>
-
       </div>
-
     </div>
   )
 }

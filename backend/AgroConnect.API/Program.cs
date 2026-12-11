@@ -155,6 +155,7 @@ builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 // Crop Category Dependencies
 builder.Services.AddScoped<ICropCategoryRepository, CropCategoryRepository>();
 builder.Services.AddScoped<ICropCategoryService, CropCategoryService>();
+builder.Services.AddScoped<IProblemReportRepository, ProblemReportRepository>();
 
 // ==========================================
 // 12. Register Application Services
@@ -166,6 +167,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICropListingService, CropListingService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IProblemReportService, ProblemReportService>();
 
 // ==========================================
 // 13. Build Application

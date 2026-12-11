@@ -24,6 +24,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Order> Orders { get; set; }
 
+    public DbSet<ProblemReport> ProblemReports { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -118,16 +120,51 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .IsRequired()
                 .HasMaxLength(30);
 
-            // One CropListing can have many Orders
             entity.HasOne(o => o.CropListing)
                 .WithMany()
                 .HasForeignKey(o => o.CropListingId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // One Buyer can have many Orders
             entity.HasOne<ApplicationUser>()
                 .WithMany()
                 .HasForeignKey(o => o.BuyerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ProblemReport configuration
+        modelBuilder.Entity<ProblemReport>(entity =>
+        {
+            entity.Property(p => p.FarmerId)
+                .IsRequired();
+
+            entity.Property(p => p.CropName)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(p => p.Description)
+                .IsRequired()
+                .HasMaxLength(2000);
+
+            entity.Property(p => p.ImageUrl)
+                .HasMaxLength(500);
+
+            entity.Property(p => p.ExpertResponse)
+                .HasMaxLength(2000);
+
+            entity.Property(p => p.Status)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            // One farmer can submit many problem reports
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(p => p.FarmerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // One expert can handle many problem reports
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(p => p.ExpertId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }
