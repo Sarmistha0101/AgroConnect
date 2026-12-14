@@ -15,22 +15,20 @@ import MyOrders from './components/MyOrders'
 import Profile from './components/Profile'
 import FarmerProblemReports from './components/FarmerProblemReports'
 import AgriculturalExpertReports from './components/AgriculturalExpertReports'
+import CropDiseaseDetection from './components/CropDiseaseDetection'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
 
 function App() {
-  // Check login status
   const [isLoggedIn, setIsLoggedIn] = useState(
     () => Boolean(localStorage.getItem('accessToken'))
   )
 
-  // Get the logged-in user's role
   const [userRole, setUserRole] = useState(
     () => localStorage.getItem('userRole') || ''
   )
 
-  // Current page
   const [activePage, setActivePage] = useState(() => {
     const role = localStorage.getItem('userRole')
 
@@ -40,7 +38,6 @@ function App() {
     return 'marketplace'
   })
 
-  // Dashboard information
   const [dashboardData, setDashboardData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -84,7 +81,7 @@ function App() {
     fetchDashboard()
   }, [isLoggedIn, userRole])
 
-  // Called after successful login
+  // Handle successful login
   const handleLoginSuccess = (userData) => {
     const role = userData.role
 
@@ -114,6 +111,7 @@ function App() {
         'marketplace',
         'farmer-orders',
         'problem-reports',
+        'crop-disease',
         'profile'
       ],
       Buyer: [
@@ -186,40 +184,39 @@ function App() {
     'expert-reports': {
       title: 'Farmer Problem Reports',
       description: 'Review farming issues and provide expert guidance.'
+    },
+
+    'crop-disease': {
+      title: 'AI Crop Disease Detection',
+      description: 'Upload a leaf image to identify possible crop diseases.'
     }
   }
 
   const currentPage =
     pageDetails[activePage] || pageDetails.marketplace
 
-  // Show login page if not authenticated
   if (!isLoggedIn || !userRole) {
     return <Login onLoginSuccess={handleLoginSuccess} />
   }
 
   return (
     <div>
-      {/* Top Navigation */}
       <Navbar />
 
       <div className="dashboard-layout">
-        {/* Sidebar */}
         <Sidebar
           activePage={activePage}
           onNavigate={handleNavigate}
           role={userRole}
         />
 
-        {/* Main Content */}
         <main className="dashboard-main">
-          {/* Page Heading */}
           <div className="dashboard-heading">
             <div>
               <h1>{currentPage.title}</h1>
               <p>{currentPage.description}</p>
             </div>
 
-            {/* Logout */}
             <button
               className="logout-button"
               onClick={handleLogout}
@@ -280,6 +277,12 @@ function App() {
           {userRole === 'Farmer' &&
             activePage === 'problem-reports' && (
               <FarmerProblemReports />
+            )}
+
+          {/* AI Crop Disease Detection */}
+          {userRole === 'Farmer' &&
+            activePage === 'crop-disease' && (
+              <CropDiseaseDetection />
             )}
 
           {/* Agricultural Expert Reports */}

@@ -5,7 +5,8 @@ function Sidebar({ activePage, onNavigate, role }) {
     { id: 'crop-listings', label: 'My Crop Listings' },
     { id: 'marketplace', label: 'Marketplace' },
     { id: 'farmer-orders', label: 'My Orders' },
-    { id: 'problem-reports', label: 'Farming Problems' }
+    { id: 'problem-reports', label: 'Farming Problems' },
+    { id: 'crop-disease', label: 'AI Crop Disease Detection' }
   ]
 
   const buyerMenu = [

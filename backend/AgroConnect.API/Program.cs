@@ -1,4 +1,4 @@
-
+using AgroConnect.Infrastructure.Services;
 using AgroConnect.Application.Interfaces;
 using AgroConnect.Application.Services;
 using AgroConnect.Infrastructure.Identity;
@@ -169,6 +169,20 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IProblemReportService, ProblemReportService>();
 
+// ==========================================
+// 13. Register AI Crop Disease Detection
+// ==========================================
+
+builder.Services.AddHttpClient<ICropDiseaseService, CropDiseaseService>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["AIService:BaseUrl"]
+            ?? "http://127.0.0.1:8000");
+
+        client.Timeout = TimeSpan.FromMinutes(2);
+    });
+    
 // ==========================================
 // 13. Build Application
 // ==========================================

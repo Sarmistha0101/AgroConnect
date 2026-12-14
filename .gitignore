@@ -34,3 +34,10 @@ Thumbs.db
 
 # Ignore user-uploaded images and files
 backend/AgroConnect.API/wwwroot/uploads/
+
+# AI training datasets (large files)
+ai-service/data/
+
+# Python generated files
+ai-service/**/*.pyc
+ai-service/**/__pycache__/
