@@ -1,6 +1,7 @@
 
 from io import BytesIO
 
+from PIL import Image, UnidentifiedImageError
 from fastapi import FastAPI, UploadFile, File, HTTPException
 
 from app.predictor import predict_disease
@@ -25,7 +26,8 @@ def home():
 def health_check():
     return {
         "status": "Healthy",
-        "service": "Crop Disease Detection"
+        "service": "Crop Disease Detection",
+        "model": "Fine-tuned MobileNetV2"
     }
 
 
@@ -33,7 +35,6 @@ def health_check():
 async def predict_crop_disease(
     file: UploadFile = File(...)
 ):
-    # Accept only supported image formats.
     allowed_types = [
         "image/jpeg",
         "image/png",
@@ -46,10 +47,8 @@ async def predict_crop_disease(
             detail="Only JPG, PNG and WEBP images are supported."
         )
 
-    # Read uploaded image.
     image_data = await file.read()
 
-    # Limit image size to 10 MB.
     if len(image_data) > 10 * 1024 * 1024:
         raise HTTPException(
             status_code=413,
@@ -65,7 +64,9 @@ async def predict_crop_disease(
     try:
         image_file = BytesIO(image_data)
 
-        result = predict_disease(image_file)
+        with Image.open(image_file) as uploaded_image:
+            uploaded_image.load()
+            result = predict_disease(uploaded_image)
 
         return {
             "success": True,
@@ -73,6 +74,12 @@ async def predict_crop_disease(
             "prediction": result,
             "message": "Crop disease prediction completed."
         }
+
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is not a valid readable image."
+        )
 
     except Exception as error:
         raise HTTPException(

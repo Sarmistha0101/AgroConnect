@@ -156,6 +156,7 @@ builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 builder.Services.AddScoped<ICropCategoryRepository, CropCategoryRepository>();
 builder.Services.AddScoped<ICropCategoryService, CropCategoryService>();
 builder.Services.AddScoped<IProblemReportRepository, ProblemReportRepository>();
+builder.Services.AddScoped<ICropDiseaseHistoryService, CropDiseaseHistoryService>();
 
 // ==========================================
 // 12. Register Application Services

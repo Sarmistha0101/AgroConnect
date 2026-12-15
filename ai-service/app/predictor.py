@@ -1,100 +1,133 @@
 
 from pathlib import Path
-import json
 
 import numpy as np
 import tensorflow as tf
-from PIL import Image
 
 
-# -----------------------------------------
-# 1. Model paths
-# -----------------------------------------
+# --------------------------------------------------
+# 1. Model configuration
+# --------------------------------------------------
 
-APP_DIR = Path(__file__).resolve().parent
-AI_SERVICE_DIR = APP_DIR.parent
+AI_SERVICE_DIR = Path(__file__).resolve().parents[1]
 
-MODEL_PATH = AI_SERVICE_DIR / "models" / "crop_disease_model.keras"
-LABELS_PATH = AI_SERVICE_DIR / "models" / "labels.json"
+MODEL_PATH = (
+    AI_SERVICE_DIR
+    / "models"
+    / "crop_disease_finetuned.keras"
+)
+
+LABELS_PATH = (
+    AI_SERVICE_DIR
+    / "models"
+    / "labels.json"
+)
 
 IMAGE_SIZE = (224, 224)
 
 
-# -----------------------------------------
-# 2. Load trained model and labels
-# -----------------------------------------
+# --------------------------------------------------
+# 2. Load model and labels
+# --------------------------------------------------
 
-print("Loading AgroConnect crop disease model...")
+if not MODEL_PATH.is_file():
+    raise FileNotFoundError(
+        f"Fine-tuned model not found: {MODEL_PATH}"
+    )
+
+if not LABELS_PATH.is_file():
+    raise FileNotFoundError(
+        f"Labels file not found: {LABELS_PATH}"
+    )
+
+print("Loading fine-tuned crop disease model...")
 
 model = tf.keras.models.load_model(MODEL_PATH)
+
+import json
 
 with open(LABELS_PATH, "r", encoding="utf-8") as file:
     labels = json.load(file)
 
-print("Model loaded successfully!")
-print("Available disease categories:", len(labels))
+if len(labels) != 38:
+    raise ValueError(
+        f"Expected 38 disease labels, found {len(labels)}."
+    )
+
+if model.output_shape[-1] != len(labels):
+    raise ValueError(
+        "Model output count does not match the number of labels."
+    )
+
+print("Fine-tuned model loaded successfully.")
+print("Model:", MODEL_PATH.name)
+print("Disease categories:", len(labels))
 
 
-# -----------------------------------------
-# 3. Prepare uploaded image
-# -----------------------------------------
+# --------------------------------------------------
+# 3. Prepare image
+# --------------------------------------------------
 
-def preprocess_image(image_file):
-    image = Image.open(image_file)
+def preprocess_image(image):
 
-    # Convert image into RGB format.
     image = image.convert("RGB")
 
-    # Resize to the same dimensions used during training.
     image = image.resize(IMAGE_SIZE)
 
-    # Convert image to NumPy array.
-    image_array = np.array(image, dtype=np.float32)
+    image_array = np.array(
+        image,
+        dtype=np.float32
+    )
 
-    # Add batch dimension: (224, 224, 3)
-    image_array = np.expand_dims(image_array, axis=0)
+    image_array = np.expand_dims(
+        image_array,
+        axis=0
+    )
 
     return image_array
 
 
-# -----------------------------------------
+# --------------------------------------------------
 # 4. Predict crop disease
-# -----------------------------------------
+# --------------------------------------------------
 
-def predict_disease(image_file):
+def predict_disease(image):
 
-    image_array = preprocess_image(image_file)
+    processed_image = preprocess_image(image)
 
     predictions = model.predict(
-        image_array,
+        processed_image,
         verbose=0
-    )
+    )[0]
 
-    predicted_index = int(np.argmax(predictions[0]))
+    top_indices = np.argsort(
+        predictions
+    )[::-1][:3]
+
+    predicted_index = int(top_indices[0])
+
+    predicted_disease = labels[predicted_index]
 
     confidence = float(
-        predictions[0][predicted_index]
+        predictions[predicted_index]
     )
-
-    predicted_label = labels[predicted_index]
-
-    # Return the three highest scoring categories.
-    top_indices = np.argsort(
-        predictions[0]
-    )[-3:][::-1]
 
     top_predictions = []
 
     for index in top_indices:
+
+        index = int(index)
+
         top_predictions.append({
-            "disease": labels[int(index)],
+            "disease": labels[index],
             "confidence": round(
-                float(predictions[0][index]) * 100, 2
+                float(predictions[index]) * 100,
+                2
             )
         })
 
     return {
-        "predicted_disease": predicted_label,
+        "predicted_disease": predicted_disease,
         "confidence": round(confidence * 100, 2),
         "top_predictions": top_predictions
     }

@@ -25,7 +25,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Order> Orders { get; set; }
 
     public DbSet<ProblemReport> ProblemReports { get; set; }
-
+public DbSet<CropDiseasePrediction> CropDiseasePredictions { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -167,5 +167,42 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(p => p.ExpertId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        // CropDiseasePrediction configuration
+modelBuilder.Entity<CropDiseasePrediction>(entity =>
+{
+    entity.Property(p => p.FarmerId)
+        .IsRequired();
+
+    entity.Property(p => p.ImageFileName)
+        .IsRequired()
+        .HasMaxLength(255);
+        
+entity.Property(p => p.ImageUrl)
+    .IsRequired()
+    .HasMaxLength(500);
+
+    entity.Property(p => p.PredictedDisease)
+        .IsRequired()
+        .HasMaxLength(200);
+
+    entity.Property(p => p.Confidence)
+        .IsRequired();
+
+    entity.Property(p => p.TopPredictionsJson)
+        .IsRequired();
+
+    entity.Property(p => p.CreatedAt)
+        .IsRequired();
+
+    // One farmer can have many crop disease predictions
+    entity.HasOne<ApplicationUser>()
+        .WithMany()
+        .HasForeignKey(p => p.FarmerId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    // Index for retrieving a farmer's prediction history
+    entity.HasIndex(p => new { p.FarmerId, p.CreatedAt });
+});
     }
 }

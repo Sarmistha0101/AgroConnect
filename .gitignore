@@ -41,3 +41,13 @@ ai-service/data/
 # Python generated files
 ai-service/**/*.pyc
 ai-service/**/__pycache__/
+
+# AI evaluation outputs
+ai-service/evaluation_reports/
+ai-service/evaluation_reports_finetuned/
+ai-service/evaluation_comparison/
+
+# Trained AI model binaries
+ai-service/models/*.keras
+ai-service/models/*.h5
+ai-service/models/*.weights.h5

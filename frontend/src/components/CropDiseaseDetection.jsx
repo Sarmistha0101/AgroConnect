@@ -1,26 +1,13 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { predictCropDisease } from '../services/cropDiseaseService'
+import diseaseInformation from '../data/diseaseInformation'
 
 function CropDiseaseDetection() {
   const [selectedImage, setSelectedImage] = useState(null)
-  const [previewUrl, setPreviewUrl] = useState('')
   const [prediction, setPrediction] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-
-  // Create and clean up image preview URL
-  useEffect(() => {
-    if (!selectedImage) {
-      setPreviewUrl('')
-      return
-    }
-
-    const imageUrl = URL.createObjectURL(selectedImage)
-    setPreviewUrl(imageUrl)
-
-    return () => URL.revokeObjectURL(imageUrl)
-  }, [selectedImage])
 
   // Handle image selection
   const handleImageChange = (event) => {
@@ -28,11 +15,9 @@ function CropDiseaseDetection() {
 
     setPrediction(null)
     setError('')
+    setSelectedImage(null)
 
-    if (!file) {
-      setSelectedImage(null)
-      return
-    }
+    if (!file) return
 
     const allowedTypes = [
       'image/jpeg',
@@ -41,14 +26,12 @@ function CropDiseaseDetection() {
     ]
 
     if (!allowedTypes.includes(file.type)) {
-      setSelectedImage(null)
       setError('Please select a JPG, PNG or WEBP image.')
       event.target.value = ''
       return
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      setSelectedImage(null)
       setError('Image size must not exceed 10 MB.')
       event.target.value = ''
       return
@@ -72,7 +55,9 @@ function CropDiseaseDetection() {
       const response = await predictCropDisease(selectedImage)
 
       if (!response.success || !response.prediction) {
-        throw new Error('The AI service returned an invalid response.')
+        throw new Error(
+          'The AI service returned an invalid response.'
+        )
       }
 
       setPrediction(response.prediction)
@@ -103,25 +88,44 @@ function CropDiseaseDetection() {
     }
   }
 
+  // Format disease name for display
+  const formatDiseaseName = (name) => {
+    return name?.replaceAll('_', ' ') || 'Unknown'
+  }
+
+  // Match the complete PlantVillage model label
+  const getDiseaseGuidance = (diseaseName) => {
+    if (!diseaseName) return null
+
+    return diseaseInformation[diseaseName] || null
+  }
+
+  const guidance = prediction
+    ? getDiseaseGuidance(prediction.predictedDisease)
+    : null
+
   return (
     <div className="crop-disease-container">
+
       <div className="crop-disease-intro">
         <h2>AI Crop Disease Detection</h2>
 
         <p>
-          Upload a crop leaf image to identify possible
+          Upload a leaf image to identify possible crop
           diseases using our AI model.
         </p>
       </div>
 
       <div className="crop-disease-card">
+
         <h3>Upload Crop Leaf Image</h3>
 
         <input
           id="crop-leaf-image"
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           onChange={handleImageChange}
+          disabled={loading}
         />
 
         <p className="crop-disease-hint">
@@ -129,18 +133,20 @@ function CropDiseaseDetection() {
           Maximum size: 10 MB.
         </p>
 
-        {previewUrl && (
+        {selectedImage && (
           <div className="crop-image-preview">
             <h4>Selected Image</h4>
 
-            <img
-              src={previewUrl}
-              alt="Selected crop leaf"
-            />
+            <p>{selectedImage.name}</p>
+
+            <p>
+              Size: {(selectedImage.size / 1024).toFixed(2)} KB
+            </p>
           </div>
         )}
 
         <div className="crop-disease-actions">
+
           <button
             type="button"
             onClick={handlePrediction}
@@ -156,6 +162,7 @@ function CropDiseaseDetection() {
           >
             Reset
           </button>
+
         </div>
 
         {loading && (
@@ -169,50 +176,119 @@ function CropDiseaseDetection() {
             {error}
           </p>
         )}
+
       </div>
 
       {prediction && (
         <div className="crop-disease-result">
+
           <h3>AI Prediction Result</h3>
 
           <div className="prediction-main">
+
             <p>Predicted Disease</p>
 
             <h2>
-              {prediction.predictedDisease?.replaceAll('_', ' ') ||
-                'Prediction unavailable'}
+              {formatDiseaseName(prediction.predictedDisease)}
             </h2>
 
             <p>
               Confidence: {prediction.confidence}%
             </p>
+
           </div>
 
           <h4>Top 3 Predictions</h4>
 
           <div className="prediction-list">
+
             {prediction.topPredictions?.map((item, index) => (
               <div
                 className="prediction-item"
                 key={`${item.disease}-${index}`}
               >
                 <span>
-                  {item.disease.replaceAll('_', ' ')}
+                  {formatDiseaseName(item.disease)}
                 </span>
 
-                <strong>{item.confidence}%</strong>
+                <strong>
+                  {item.confidence}%
+                </strong>
               </div>
             ))}
+
           </div>
 
+          {guidance ? (
+            <div className="disease-guidance">
+
+              <h3>Disease Information & Management Guidance</h3>
+
+              <h4>{guidance.title}</h4>
+
+              <section>
+                <h4>Common Symptoms</h4>
+
+                <ul>
+                  {guidance.symptoms.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+
+              <section>
+                <h4>Possible Causes</h4>
+
+                <ul>
+                  {guidance.causes.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+
+              <section>
+                <h4>Prevention</h4>
+
+                <ul>
+                  {guidance.prevention.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+
+              <section>
+                <h4>General Management</h4>
+
+                <ul>
+                  {guidance.management.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+
+            </div>
+          ) : (
+            <div className="disease-guidance">
+              <h3>Disease Information</h3>
+
+              <p>
+                Detailed guidance for this predicted disease
+                is not available in our information library yet.
+                Please consult an agricultural expert.
+              </p>
+            </div>
+          )}
+
           <p className="crop-disease-disclaimer">
-            Important: This is an AI-generated preliminary
-            prediction, not a confirmed diagnosis. Please
-            consult an agricultural expert before taking
-            treatment decisions.
+            Important: AI predictions are preliminary and are not
+            confirmed diagnoses. Symptoms can have multiple causes.
+            Consult an agricultural expert before making treatment
+            decisions or applying crop protection products.
           </p>
+
         </div>
       )}
+
     </div>
   )
 }

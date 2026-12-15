@@ -1,4 +1,6 @@
 
+using System.Security.Claims;
+using System.Text.Json;
 using AgroConnect.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,89 +13,165 @@ namespace AgroConnect.API.Controllers;
 public class CropDiseaseController : ControllerBase
 {
     private readonly ICropDiseaseService _cropDiseaseService;
+    private readonly ICropDiseaseHistoryService _historyService;
+    private readonly IWebHostEnvironment _environment;
 
     private const long MaxFileSize = 10 * 1024 * 1024;
 
-    private static readonly string[] AllowedContentTypes =
+    private static readonly Dictionary<string, string> AllowedContentTypes = new()
     {
-        "image/jpeg",
-        "image/png",
-        "image/webp"
+        ["image/jpeg"] = ".jpg",
+        ["image/png"] = ".png",
+        ["image/webp"] = ".webp"
     };
 
     public CropDiseaseController(
-        ICropDiseaseService cropDiseaseService)
+        ICropDiseaseService cropDiseaseService,
+        ICropDiseaseHistoryService historyService,
+        IWebHostEnvironment environment)
     {
         _cropDiseaseService = cropDiseaseService;
+        _historyService = historyService;
+        _environment = environment;
     }
 
-    [HttpPost("predict")]
-    [Consumes("multipart/form-data")]
-    [RequestSizeLimit(MaxFileSize)]
-    public async Task<IActionResult> Predict(
-        IFormFile file,
-        CancellationToken cancellationToken)
+        [HttpPost("predict")]
+[Consumes("multipart/form-data")]
+[RequestSizeLimit(MaxFileSize)]
+public async Task<IActionResult> Predict(
+    IFormFile file,
+    CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
-        {
-            return BadRequest(new
-            {
-                message = "Please upload a crop leaf image."
-            });
-        }
+            return BadRequest(new { message = "Please upload a crop leaf image." });
 
         if (file.Length > MaxFileSize)
-        {
-            return BadRequest(new
-            {
-                message = "Image size must not exceed 10 MB."
-            });
-        }
+            return BadRequest(new { message = "Image size must not exceed 10 MB." });
 
-        if (!AllowedContentTypes.Contains(file.ContentType))
-        {
-            return BadRequest(new
-            {
-                message = "Only JPG, PNG and WEBP images are supported."
-            });
-        }
+        if (!AllowedContentTypes.TryGetValue(file.ContentType, out var extension))
+            return BadRequest(new { message = "Only JPG, PNG and WEBP images are supported." });
+
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(farmerId))
+            return Unauthorized(new { message = "Farmer identity could not be verified." });
+
+        string? savedImagePath = null;
 
         try
         {
+            var originalFileName = Path.GetFileName(file.FileName);
+
+            // Ask the AI service to predict the disease.
             await using var imageStream = file.OpenReadStream();
 
             var result = await _cropDiseaseService.PredictAsync(
                 imageStream,
-                Path.GetFileName(file.FileName),
+                originalFileName,
                 file.ContentType,
+                cancellationToken);
+
+            // Generate a unique filename; never use the user's filename for storage.
+            var storedFileName = $"{Guid.NewGuid():N}{extension}";
+
+            var webRootPath = _environment.WebRootPath
+                ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+
+            var uploadDirectory = Path.Combine(
+                webRootPath, "uploads", "crop-disease");
+
+            Directory.CreateDirectory(uploadDirectory);
+
+            savedImagePath = Path.Combine(uploadDirectory, storedFileName);
+
+            // Save the original uploaded image.
+            await using (var outputStream = new FileStream(
+                savedImagePath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None))
+            {
+                await file.CopyToAsync(outputStream, cancellationToken);
+            }
+
+            var imageUrl = $"/uploads/crop-disease/{storedFileName}";
+
+            var topPredictionsJson = JsonSerializer.Serialize(
+                result.TopPredictions);
+
+            // Save prediction and image URL in SQL Server.
+            var savedPrediction = await _historyService.SavePredictionAsync(
+                farmerId,
+                originalFileName,
+                imageUrl,
+                result.PredictedDisease,
+                result.Confidence,
+                topPredictionsJson,
                 cancellationToken);
 
             return Ok(new
             {
                 success = true,
-                filename = Path.GetFileName(file.FileName),
+                predictionId = savedPrediction.Id,
+                filename = originalFileName,
+                imageUrl,
                 prediction = result,
-                message = "Crop disease prediction completed."
+                message = "Crop disease prediction completed and saved successfully."
             });
         }
         catch (HttpRequestException)
         {
+            DeleteSavedImage(savedImagePath);
+
             return StatusCode(
                 StatusCodes.Status503ServiceUnavailable,
-                new
-                {
-                    message = "The AI prediction service is currently unavailable."
-                });
+                new { message = "The AI prediction service is currently unavailable." });
         }
         catch (TaskCanceledException)
             when (!cancellationToken.IsCancellationRequested)
         {
+            DeleteSavedImage(savedImagePath);
+
             return StatusCode(
                 StatusCodes.Status504GatewayTimeout,
-                new
-                {
-                    message = "The AI prediction service took too long to respond."
-                });
+                new { message = "The AI prediction service took too long to respond." });
         }
+        catch
+        {
+            DeleteSavedImage(savedImagePath);
+            throw;
+        }
+    }
+
+    [HttpGet("history")]
+    public async Task<IActionResult> GetHistory(
+        CancellationToken cancellationToken)
+    {
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(farmerId))
+            return Unauthorized(new { message = "Farmer identity could not be verified." });
+
+        var history = await _historyService.GetFarmerHistoryAsync(
+            farmerId, cancellationToken);
+
+        var response = history.Select(p => new
+        {
+            p.Id,
+            p.ImageFileName,
+            p.ImageUrl,
+            p.PredictedDisease,
+            p.Confidence,
+            TopPredictions = JsonSerializer.Deserialize<object>(p.TopPredictionsJson),
+            p.CreatedAt
+        });
+
+        return Ok(response);
+    }
+
+    private static void DeleteSavedImage(string? imagePath)
+    {
+        if (imagePath != null && System.IO.File.Exists(imagePath))
+            System.IO.File.Delete(imagePath);
     }
 }

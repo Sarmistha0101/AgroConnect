@@ -1,0 +1,54 @@
+using AgroConnect.Application.Interfaces;
+using AgroConnect.Core.Entities;
+using AgroConnect.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace AgroConnect.Infrastructure.Services;
+
+public class CropDiseaseHistoryService : ICropDiseaseHistoryService
+{
+    private readonly ApplicationDbContext _context;
+
+    public CropDiseaseHistoryService(ApplicationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<CropDiseasePrediction> SavePredictionAsync(
+        string farmerId,
+        string imageFileName,
+        string imageUrl,
+        string predictedDisease,
+        double confidence,
+        string topPredictionsJson,
+        CancellationToken cancellationToken = default)
+    {
+        var prediction = new CropDiseasePrediction
+        {
+            FarmerId = farmerId,
+            ImageFileName = imageFileName,
+            ImageUrl = imageUrl,
+            PredictedDisease = predictedDisease,
+            Confidence = confidence,
+            TopPredictionsJson = topPredictionsJson,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.CropDiseasePredictions.Add(prediction);
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return prediction;
+    }
+
+    public async Task<List<CropDiseasePrediction>> GetFarmerHistoryAsync(
+        string farmerId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.CropDiseasePredictions
+            .AsNoTracking()
+            .Where(p => p.FarmerId == farmerId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+}

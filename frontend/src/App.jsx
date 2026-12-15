@@ -16,6 +16,7 @@ import Profile from './components/Profile'
 import FarmerProblemReports from './components/FarmerProblemReports'
 import AgriculturalExpertReports from './components/AgriculturalExpertReports'
 import CropDiseaseDetection from './components/CropDiseaseDetection'
+import CropDiseaseHistory from './components/CropDiseaseHistory'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
@@ -112,6 +113,7 @@ function App() {
         'farmer-orders',
         'problem-reports',
         'crop-disease',
+        'crop-disease-history',
         'profile'
       ],
       Buyer: [
@@ -189,6 +191,11 @@ function App() {
     'crop-disease': {
       title: 'AI Crop Disease Detection',
       description: 'Upload a leaf image to identify possible crop diseases.'
+    },
+
+    'crop-disease-history': {
+      title: 'AI Prediction History',
+      description: 'View your previously analyzed crop leaf images and AI predictions.'
     }
   }
 
@@ -283,6 +290,12 @@ function App() {
           {userRole === 'Farmer' &&
             activePage === 'crop-disease' && (
               <CropDiseaseDetection />
+            )}
+
+          {/* AI Prediction History */}
+          {userRole === 'Farmer' &&
+            activePage === 'crop-disease-history' && (
+              <CropDiseaseHistory />
             )}
 
           {/* Agricultural Expert Reports */}
