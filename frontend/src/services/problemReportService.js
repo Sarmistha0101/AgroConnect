@@ -14,7 +14,6 @@ export const createProblemReport = async (reportData) => {
 // Farmer: Upload an image for a problem report
 export const uploadProblemReportImage = async (id, imageFile) => {
   const formData = new FormData()
-
   formData.append('image', imageFile)
 
   const response = await axiosInstance.post(
@@ -53,6 +52,15 @@ export const respondToProblemReport = async (id, responseData) => {
   const response = await axiosInstance.put(
     `/ProblemReports/${id}/respond`,
     responseData
+  )
+
+  return response.data
+}
+
+// Farmer: Request an agricultural expert review for an AI prediction
+export const requestCropDiseaseReview = async (predictionId) => {
+  const response = await axiosInstance.post(
+    `/ProblemReports/crop-disease-review/${predictionId}`
   )
 
   return response.data

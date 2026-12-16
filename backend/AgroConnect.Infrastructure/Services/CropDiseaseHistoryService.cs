@@ -21,6 +21,9 @@ public class CropDiseaseHistoryService : ICropDiseaseHistoryService
         string predictedDisease,
         double confidence,
         string topPredictionsJson,
+        double predictionMargin,
+        bool needsExpertReview,
+        string warningMessage,
         CancellationToken cancellationToken = default)
     {
         var prediction = new CropDiseasePrediction
@@ -31,6 +34,9 @@ public class CropDiseaseHistoryService : ICropDiseaseHistoryService
             PredictedDisease = predictedDisease,
             Confidence = confidence,
             TopPredictionsJson = topPredictionsJson,
+            PredictionMargin = predictionMargin,
+            NeedsExpertReview = needsExpertReview,
+            WarningMessage = warningMessage,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -51,4 +57,15 @@ public class CropDiseaseHistoryService : ICropDiseaseHistoryService
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<CropDiseasePrediction?> GetPredictionByIdAsync(
+    int predictionId,
+    string farmerId)
+{
+    return await _context.CropDiseasePredictions
+        .AsNoTracking()
+        .FirstOrDefaultAsync(p =>
+            p.Id == predictionId &&
+            p.FarmerId == farmerId);
+}
 }

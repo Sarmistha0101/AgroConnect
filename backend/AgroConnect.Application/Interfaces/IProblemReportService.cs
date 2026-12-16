@@ -33,4 +33,8 @@ public interface IProblemReportService
     int id,
     string imageUrl,
     string farmerId);
+
+    Task<ProblemReportResponse?> CreateAiReviewAsync(
+    int predictionId,
+    string farmerId);
 }

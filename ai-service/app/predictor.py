@@ -1,5 +1,6 @@
 
 from pathlib import Path
+import json
 
 import numpy as np
 import tensorflow as tf
@@ -25,6 +26,9 @@ LABELS_PATH = (
 
 IMAGE_SIZE = (224, 224)
 
+# Provisional threshold based on validation analysis.
+UNCERTAINTY_MARGIN_THRESHOLD = 75.0
+
 
 # --------------------------------------------------
 # 2. Load model and labels
@@ -43,8 +47,6 @@ if not LABELS_PATH.is_file():
 print("Loading fine-tuned crop disease model...")
 
 model = tf.keras.models.load_model(MODEL_PATH)
-
-import json
 
 with open(LABELS_PATH, "r", encoding="utf-8") as file:
     labels = json.load(file)
@@ -100,17 +102,46 @@ def predict_disease(image):
         verbose=0
     )[0]
 
+    # Get the three highest predictions.
     top_indices = np.argsort(
         predictions
     )[::-1][:3]
 
     predicted_index = int(top_indices[0])
+    second_index = int(top_indices[1])
 
     predicted_disease = labels[predicted_index]
 
     confidence = float(
         predictions[predicted_index]
+    ) * 100
+
+    second_confidence = float(
+        predictions[second_index]
+    ) * 100
+
+    # Difference between the first and second predictions.
+    prediction_margin = (
+        confidence - second_confidence
     )
+
+    # Determine whether the result needs additional caution.
+    needs_expert_review = (
+        prediction_margin < UNCERTAINTY_MARGIN_THRESHOLD
+    )
+
+    if needs_expert_review:
+        warning_message = (
+            "The AI model found competing possible predictions. "
+            "This result is uncertain. Please consult an agricultural "
+            "expert before making treatment decisions."
+        )
+    else:
+        warning_message = (
+            "The top prediction is clearly ahead of the second "
+            "prediction, but this is not a confirmed diagnosis. "
+            "Consult an agricultural expert before treatment."
+        )
 
     top_predictions = []
 
@@ -128,6 +159,9 @@ def predict_disease(image):
 
     return {
         "predicted_disease": predicted_disease,
-        "confidence": round(confidence * 100, 2),
-        "top_predictions": top_predictions
+        "confidence": round(confidence, 2),
+        "top_predictions": top_predictions,
+        "prediction_margin": round(prediction_margin, 2),
+        "needs_expert_review": needs_expert_review,
+        "warning_message": warning_message
     }

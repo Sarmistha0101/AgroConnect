@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using System.Text.Json;
 using AgroConnect.Application.Interfaces;
@@ -35,12 +34,12 @@ public class CropDiseaseController : ControllerBase
         _environment = environment;
     }
 
-        [HttpPost("predict")]
-[Consumes("multipart/form-data")]
-[RequestSizeLimit(MaxFileSize)]
-public async Task<IActionResult> Predict(
-    IFormFile file,
-    CancellationToken cancellationToken)
+    [HttpPost("predict")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxFileSize)]
+    public async Task<IActionResult> Predict(
+        IFormFile file,
+        CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "Please upload a crop leaf image." });
@@ -62,7 +61,6 @@ public async Task<IActionResult> Predict(
         {
             var originalFileName = Path.GetFileName(file.FileName);
 
-            // Ask the AI service to predict the disease.
             await using var imageStream = file.OpenReadStream();
 
             var result = await _cropDiseaseService.PredictAsync(
@@ -71,7 +69,6 @@ public async Task<IActionResult> Predict(
                 file.ContentType,
                 cancellationToken);
 
-            // Generate a unique filename; never use the user's filename for storage.
             var storedFileName = $"{Guid.NewGuid():N}{extension}";
 
             var webRootPath = _environment.WebRootPath
@@ -84,7 +81,6 @@ public async Task<IActionResult> Predict(
 
             savedImagePath = Path.Combine(uploadDirectory, storedFileName);
 
-            // Save the original uploaded image.
             await using (var outputStream = new FileStream(
                 savedImagePath,
                 FileMode.CreateNew,
@@ -99,7 +95,7 @@ public async Task<IActionResult> Predict(
             var topPredictionsJson = JsonSerializer.Serialize(
                 result.TopPredictions);
 
-            // Save prediction and image URL in SQL Server.
+            // Save prediction and uncertainty information in SQL Server.
             var savedPrediction = await _historyService.SavePredictionAsync(
                 farmerId,
                 originalFileName,
@@ -107,6 +103,9 @@ public async Task<IActionResult> Predict(
                 result.PredictedDisease,
                 result.Confidence,
                 topPredictionsJson,
+                result.PredictionMargin,
+                result.NeedsExpertReview,
+                result.WarningMessage,
                 cancellationToken);
 
             return Ok(new
@@ -162,7 +161,11 @@ public async Task<IActionResult> Predict(
             p.ImageUrl,
             p.PredictedDisease,
             p.Confidence,
-            TopPredictions = JsonSerializer.Deserialize<object>(p.TopPredictionsJson),
+            p.PredictionMargin,
+            p.NeedsExpertReview,
+            p.WarningMessage,
+            TopPredictions = JsonSerializer.Deserialize<object>(
+                p.TopPredictionsJson),
             p.CreatedAt
         });
 

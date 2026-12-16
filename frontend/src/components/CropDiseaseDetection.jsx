@@ -1,20 +1,29 @@
 
 import { useState } from 'react'
 import { predictCropDisease } from '../services/cropDiseaseService'
+import { requestCropDiseaseReview } from '../services/problemReportService'
 import diseaseInformation from '../data/diseaseInformation'
 
 function CropDiseaseDetection() {
   const [selectedImage, setSelectedImage] = useState(null)
   const [prediction, setPrediction] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [predictionId, setPredictionId] = useState(null)
 
-  // Handle image selection
+  const [loading, setLoading] = useState(false)
+  const [requestingReview, setRequestingReview] = useState(false)
+
+  const [error, setError] = useState('')
+  const [reviewMessage, setReviewMessage] = useState('')
+  const [reviewError, setReviewError] = useState('')
+
   const handleImageChange = (event) => {
     const file = event.target.files?.[0]
 
     setPrediction(null)
+    setPredictionId(null)
     setError('')
+    setReviewMessage('')
+    setReviewError('')
     setSelectedImage(null)
 
     if (!file) return
@@ -40,7 +49,6 @@ function CropDiseaseDetection() {
     setSelectedImage(file)
   }
 
-  // Upload image and get AI prediction
   const handlePrediction = async () => {
     if (!selectedImage) {
       setError('Please select a crop leaf image first.')
@@ -50,17 +58,20 @@ function CropDiseaseDetection() {
     try {
       setLoading(true)
       setError('')
+      setReviewMessage('')
+      setReviewError('')
       setPrediction(null)
+      setPredictionId(null)
 
       const response = await predictCropDisease(selectedImage)
 
-      if (!response.success || !response.prediction) {
-        throw new Error(
-          'The AI service returned an invalid response.'
-        )
+      if (!response?.prediction) {
+        throw new Error('The AI service returned an invalid response.')
       }
 
       setPrediction(response.prediction)
+      setPredictionId(response.predictionId ?? null)
+
     } catch (err) {
       console.error('Crop Disease Prediction Error:', err)
 
@@ -70,16 +81,53 @@ function CropDiseaseDetection() {
         err.message ||
         'Unable to predict crop disease. Please try again.'
       )
+
     } finally {
       setLoading(false)
     }
   }
 
-  // Reset the page
+  const handleExpertReview = async () => {
+    if (!predictionId) {
+      setReviewError(
+        'Prediction ID is missing. Please analyze the image again.'
+      )
+      return
+    }
+
+    try {
+      setRequestingReview(true)
+      setReviewError('')
+      setReviewMessage('')
+
+      const response = await requestCropDiseaseReview(predictionId)
+
+      setReviewMessage(
+        response.message ||
+        'Agricultural expert review requested successfully.'
+      )
+
+    } catch (err) {
+      console.error('Expert Review Request Error:', err)
+
+      setReviewError(
+        err.response?.data?.message ||
+        err.response?.data?.detail ||
+        'Unable to request expert review. Please try again.'
+      )
+
+    } finally {
+      setRequestingReview(false)
+    }
+  }
+
   const handleReset = () => {
     setSelectedImage(null)
     setPrediction(null)
+    setPredictionId(null)
     setError('')
+    setReviewMessage('')
+    setReviewError('')
 
     const fileInput = document.getElementById('crop-leaf-image')
 
@@ -88,12 +136,9 @@ function CropDiseaseDetection() {
     }
   }
 
-  // Format disease name for display
-  const formatDiseaseName = (name) => {
-    return name?.replaceAll('_', ' ') || 'Unknown'
-  }
+  const formatDiseaseName = (name) =>
+    name?.replaceAll('_', ' ') || 'Unknown'
 
-  // Match the complete PlantVillage model label
   const getDiseaseGuidance = (diseaseName) => {
     if (!diseaseName) return null
 
@@ -111,8 +156,8 @@ function CropDiseaseDetection() {
         <h2>AI Crop Disease Detection</h2>
 
         <p>
-          Upload a leaf image to identify possible crop
-          diseases using our AI model.
+          Upload a leaf image to identify possible crop diseases
+          using our AI model.
         </p>
       </div>
 
@@ -125,7 +170,7 @@ function CropDiseaseDetection() {
           type="file"
           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           onChange={handleImageChange}
-          disabled={loading}
+          disabled={loading || requestingReview}
         />
 
         <p className="crop-disease-hint">
@@ -150,7 +195,7 @@ function CropDiseaseDetection() {
           <button
             type="button"
             onClick={handlePrediction}
-            disabled={!selectedImage || loading}
+            disabled={!selectedImage || loading || requestingReview}
           >
             {loading ? 'Analyzing Image...' : 'Detect Disease'}
           </button>
@@ -158,7 +203,7 @@ function CropDiseaseDetection() {
           <button
             type="button"
             onClick={handleReset}
-            disabled={loading}
+            disabled={loading || requestingReview}
           >
             Reset
           </button>
@@ -172,9 +217,7 @@ function CropDiseaseDetection() {
         )}
 
         {error && (
-          <p className="error-message">
-            {error}
-          </p>
+          <p className="error-message">{error}</p>
         )}
 
       </div>
@@ -198,6 +241,84 @@ function CropDiseaseDetection() {
 
           </div>
 
+          {typeof prediction.predictionMargin === 'number' && (
+            <div className="prediction-margin-info">
+              <p>
+                <strong>Prediction Margin:</strong>{' '}
+                {prediction.predictionMargin}%
+              </p>
+
+              <small>
+                Difference between the confidence of the first
+                and second predictions.
+              </small>
+            </div>
+          )}
+
+          {prediction.needsExpertReview === true && (
+            <div className="prediction-warning prediction-warning-uncertain">
+              <h4>Attention: Uncertain AI Prediction</h4>
+
+              <p>
+                {prediction.warningMessage ||
+                  'The AI model found competing possible predictions. Please consult an agricultural expert.'}
+              </p>
+
+              <p>
+                Do not make treatment decisions based only on
+                this prediction.
+              </p>
+            </div>
+          )}
+
+          {prediction.needsExpertReview === false && (
+            <div className="prediction-warning prediction-warning-info">
+              <h4>Prediction Information</h4>
+
+              <p>
+                {prediction.warningMessage ||
+                  'The top prediction is ahead of the second prediction, but this is not a confirmed diagnosis.'}
+              </p>
+            </div>
+          )}
+
+          {prediction.needsExpertReview === true && (
+            <div className="expert-review-section">
+
+              <h4>Need Help From an Agricultural Expert?</h4>
+
+              <p>
+                Your AI prediction is uncertain. You can send
+                this prediction to an agricultural expert for review.
+              </p>
+
+              <button
+                type="button"
+                onClick={handleExpertReview}
+                disabled={!predictionId || requestingReview || !!reviewMessage}
+              >
+                {requestingReview
+                  ? 'Requesting Review...'
+                  : reviewMessage
+                    ? 'Review Requested'
+                    : 'Request Expert Review'}
+              </button>
+
+              {reviewMessage && (
+                <p className="success-message">
+                  {reviewMessage}
+                </p>
+              )}
+
+              {reviewError && (
+                <p className="error-message">
+                  {reviewError}
+                </p>
+              )}
+
+            </div>
+          )}
+
           <h4>Top 3 Predictions</h4>
 
           <div className="prediction-list">
@@ -211,9 +332,7 @@ function CropDiseaseDetection() {
                   {formatDiseaseName(item.disease)}
                 </span>
 
-                <strong>
-                  {item.confidence}%
-                </strong>
+                <strong>{item.confidence}%</strong>
               </div>
             ))}
 
@@ -269,13 +388,15 @@ function CropDiseaseDetection() {
             </div>
           ) : (
             <div className="disease-guidance">
+
               <h3>Disease Information</h3>
 
               <p>
-                Detailed guidance for this predicted disease
-                is not available in our information library yet.
+                Detailed guidance for this predicted disease is
+                not available in our information library yet.
                 Please consult an agricultural expert.
               </p>
+
             </div>
           )}
 

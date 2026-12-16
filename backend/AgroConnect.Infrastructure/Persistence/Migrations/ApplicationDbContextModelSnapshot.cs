@@ -78,14 +78,24 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<bool?>("NeedsExpertReview")
+                        .HasColumnType("bit");
+
                     b.Property<string>("PredictedDisease")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<double?>("PredictionMargin")
+                        .HasColumnType("float");
+
                     b.Property<string>("TopPredictionsJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WarningMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.HasKey("Id");
 
@@ -211,6 +221,9 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("CropDiseasePredictionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("CropName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -242,6 +255,10 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CropDiseasePredictionId")
+                        .IsUnique()
+                        .HasFilter("[CropDiseasePredictionId] IS NOT NULL");
 
                     b.HasIndex("ExpertId");
 
@@ -568,6 +585,11 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AgroConnect.Core.Entities.ProblemReport", b =>
                 {
+                    b.HasOne("AgroConnect.Core.Entities.CropDiseasePrediction", "CropDiseasePrediction")
+                        .WithMany()
+                        .HasForeignKey("CropDiseasePredictionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("AgroConnect.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("ExpertId")
@@ -578,6 +600,8 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                         .HasForeignKey("FarmerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("CropDiseasePrediction");
                 });
 
             modelBuilder.Entity("AgroConnect.Core.Entities.Product", b =>

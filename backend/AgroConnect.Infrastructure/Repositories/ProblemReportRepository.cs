@@ -1,3 +1,4 @@
+
 using AgroConnect.Application.Interfaces;
 using AgroConnect.Core.Entities;
 using AgroConnect.Infrastructure.Persistence;
@@ -24,19 +25,21 @@ public class ProblemReportRepository : IProblemReportRepository
         return problemReport;
     }
 
-    // Get all problem reports
+    // Get all problem reports with AI prediction details
     public async Task<IEnumerable<ProblemReport>> GetAllAsync()
     {
         return await _context.ProblemReports
+            .Include(p => p.CropDiseasePrediction)
             .AsNoTracking()
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
     }
 
-    // Get a problem report by ID
+    // Get a problem report by ID with AI prediction details
     public async Task<ProblemReport?> GetByIdAsync(int id)
     {
         return await _context.ProblemReports
+            .Include(p => p.CropDiseasePrediction)
             .FirstOrDefaultAsync(p => p.Id == id);
     }
 
@@ -45,6 +48,7 @@ public class ProblemReportRepository : IProblemReportRepository
         string farmerId)
     {
         return await _context.ProblemReports
+            .Include(p => p.CropDiseasePrediction)
             .AsNoTracking()
             .Where(p => p.FarmerId == farmerId)
             .OrderByDescending(p => p.CreatedAt)
@@ -56,6 +60,7 @@ public class ProblemReportRepository : IProblemReportRepository
         string expertId)
     {
         return await _context.ProblemReports
+            .Include(p => p.CropDiseasePrediction)
             .AsNoTracking()
             .Where(p => p.ExpertId == expertId)
             .OrderByDescending(p => p.CreatedAt)

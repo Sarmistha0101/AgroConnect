@@ -40,6 +40,44 @@ public class ProblemReportsController : ControllerBase
         return Ok(result);
     }
 
+// Farmer: Request an agricultural expert review for an AI prediction
+[HttpPost("crop-disease-review/{predictionId:int}")]
+[Authorize(Roles = "Farmer")]
+public async Task<IActionResult> RequestCropDiseaseReview(
+    int predictionId)
+{
+    var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrEmpty(farmerId))
+        return Unauthorized();
+
+    if (predictionId <= 0)
+    {
+        return BadRequest(new
+        {
+            message = "Invalid crop disease prediction ID."
+        });
+    }
+
+    var result = await _problemReportService.CreateAiReviewAsync(
+        predictionId,
+        farmerId);
+
+    if (result == null)
+    {
+        return NotFound(new
+        {
+            message = "Prediction not found, does not belong to you, or an expert review has already been requested."
+        });
+    }
+
+    return Ok(new
+    {
+        message = "Agricultural expert review requested successfully.",
+        report = result
+    });
+}
+
     // Farmer: View their own reports
     [HttpGet("my-reports")]
     [Authorize(Roles = "Farmer")]

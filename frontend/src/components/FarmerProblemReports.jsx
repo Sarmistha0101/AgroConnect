@@ -18,7 +18,6 @@ function FarmerProblemReports() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  // Load farmer's problem reports
   const fetchReports = async () => {
     try {
       setLoading(true)
@@ -42,7 +41,6 @@ function FarmerProblemReports() {
     fetchReports()
   }, [])
 
-  // Select and validate an image
   const handleImageChange = (event) => {
     const file = event.target.files?.[0]
 
@@ -77,7 +75,6 @@ function FarmerProblemReports() {
     setImagePreview(URL.createObjectURL(file))
   }
 
-  // Submit a new farming problem
   const handleSubmit = async (event) => {
     event.preventDefault()
 
@@ -92,13 +89,11 @@ function FarmerProblemReports() {
     try {
       setSubmitting(true)
 
-      // First create the problem report
       const createdReport = await createProblemReport({
         cropName: cropName.trim(),
         description: description.trim()
       })
 
-      // Then upload the image using the newly created report ID
       if (selectedImage) {
         try {
           await uploadProblemReportImage(
@@ -141,7 +136,6 @@ function FarmerProblemReports() {
     }
   }
 
-  // Display status with different styles
   const getStatusClass = (status) => {
     switch (status) {
       case 'Resolved':
@@ -155,10 +149,23 @@ function FarmerProblemReports() {
     }
   }
 
+  const formatDiseaseName = (name) =>
+    name?.replaceAll('_', ' ') || 'Unknown'
+
+  const getTopPredictions = (json) => {
+    if (!json) return []
+
+    try {
+      const parsed = JSON.parse(json)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  }
+
   return (
     <div className="problem-reports-container">
 
-      {/* Submit Problem Form */}
       <section className="problem-form-card">
 
         <h2>Report a Farming Problem</h2>
@@ -169,23 +176,17 @@ function FarmerProblemReports() {
         </p>
 
         {error && (
-          <div className="problem-error">
-            {error}
-          </div>
+          <div className="problem-error">{error}</div>
         )}
 
         {success && (
-          <div className="problem-success">
-            {success}
-          </div>
+          <div className="problem-success">{success}</div>
         )}
 
         <form onSubmit={handleSubmit}>
 
           <div className="problem-form-group">
-            <label htmlFor="cropName">
-              Crop Name
-            </label>
+            <label htmlFor="cropName">Crop Name</label>
 
             <input
               id="cropName"
@@ -214,7 +215,6 @@ function FarmerProblemReports() {
             />
           </div>
 
-          {/* Image Selection */}
           <div className="problem-form-group">
             <label htmlFor="problemImage">
               Upload Crop Image (Optional)
@@ -253,14 +253,11 @@ function FarmerProblemReports() {
 
       </section>
 
-      {/* Farmer's Submitted Reports */}
       <section className="my-problem-reports">
 
         <h2>My Farming Problems</h2>
 
-        {loading && (
-          <p>Loading your reports...</p>
-        )}
+        {loading && <p>Loading your reports...</p>}
 
         {!loading && reports.length === 0 && (
           <div className="problem-empty">
@@ -271,66 +268,143 @@ function FarmerProblemReports() {
         {!loading && reports.length > 0 && (
           <div className="problem-report-list">
 
-            {reports.map((report) => (
-              <article
-                className="problem-report-card"
-                key={report.id}
-              >
+            {reports.map((report) => {
+              const topPredictions = getTopPredictions(
+                report.topPredictionsJson
+              )
 
-                <div className="problem-report-header">
+              const isAiReport =
+                report.cropDiseasePredictionId != null
 
-                  <div>
-                    <h3>{report.cropName}</h3>
+              return (
+                <article
+                  className="problem-report-card"
+                  key={report.id}
+                >
 
-                    <small>
-                      Report #{report.id}
-                    </small>
+                  <div className="problem-report-header">
+
+                    <div>
+                      <h3>{report.cropName}</h3>
+                      <small>Report #{report.id}</small>
+                    </div>
+
+                    <span className={getStatusClass(report.status)}>
+                      {report.status === 'InProgress'
+                        ? 'In Progress'
+                        : report.status}
+                    </span>
+
                   </div>
 
-                  <span className={getStatusClass(report.status)}>
-                    {report.status === 'InProgress'
-                      ? 'In Progress'
-                      : report.status}
-                  </span>
+                  {isAiReport && (
+                    <div className="ai-review-details">
 
-                </div>
+                      <h3>AI Prediction Details</h3>
 
-                <div className="problem-report-description">
-                  <strong>Your Problem</strong>
-                  <p>{report.description}</p>
-                </div>
+                      <p>
+                        <strong>Prediction ID:</strong>{' '}
+                        {report.cropDiseasePredictionId}
+                      </p>
 
-                {report.imageUrl && (
-                  <div className="problem-report-image">
-                    <strong>Uploaded Crop Image</strong>
+                      <p>
+                        <strong>Predicted Disease:</strong>{' '}
+                        {formatDiseaseName(report.predictedDisease)}
+                      </p>
 
-                    <img
-                      src={`http://localhost:5000${report.imageUrl}`}
-                      alt={`${report.cropName} problem`}
-                    />
-                  </div>
-                )}
+                      <p>
+                        <strong>AI Confidence:</strong>{' '}
+                        {report.confidence != null
+                          ? `${report.confidence}%`
+                          : 'Not available'}
+                      </p>
 
-                <div className="expert-response-section">
+                      <p>
+                        <strong>Prediction Margin:</strong>{' '}
+                        {report.predictionMargin != null
+                          ? `${report.predictionMargin}%`
+                          : 'Not available'}
+                      </p>
 
-                  <strong>Expert Advice</strong>
+                      <p>
+                        <strong>Expert Review Required:</strong>{' '}
+                        {report.needsExpertReview === true
+                          ? 'Yes'
+                          : report.needsExpertReview === false
+                            ? 'No'
+                            : 'Not available'}
+                      </p>
 
-                  {report.expertResponse ? (
-                    <p>{report.expertResponse}</p>
-                  ) : (
-                    <p className="no-expert-response">
-                      Waiting for an agricultural expert's response.
-                    </p>
+                      {report.warningMessage && (
+                        <div className="prediction-warning prediction-warning-uncertain">
+                          <strong>AI Warning</strong>
+                          <p>{report.warningMessage}</p>
+                        </div>
+                      )}
+
+                      {topPredictions.length > 0 && (
+                        <div className="ai-top-predictions">
+                          <h4>Top AI Predictions</h4>
+
+                          {topPredictions.map((item, index) => (
+                            <div
+                              className="prediction-item"
+                              key={`${item.disease}-${index}`}
+                            >
+                              <span>
+                                {formatDiseaseName(item.disease)}
+                              </span>
+
+                              <strong>
+                                {item.confidence}%
+                              </strong>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                    </div>
                   )}
 
-                </div>
+                  <div className="problem-report-description">
+                    <strong>Your Problem</strong>
+                    <p>{report.description}</p>
+                  </div>
 
-                <small className="problem-report-date">
-                  Submitted: {new Date(report.createdAt).toLocaleString()}
-                </small>
+                  {report.imageUrl && (
+                    <div className="problem-report-image">
+                      <strong>Uploaded Crop Image</strong>
 
-              </article>
-            ))}
+                      <img
+                        src={`http://localhost:5000${report.imageUrl}`}
+                        alt={`${report.cropName} problem`}
+                      />
+                    </div>
+                  )}
+
+                  <div className="expert-response-section">
+
+                    <strong>Expert Advice</strong>
+
+                    {report.expertResponse ? (
+                      <div className="previous-expert-response">
+                        <p>{report.expertResponse}</p>
+                      </div>
+                    ) : (
+                      <p className="no-expert-response">
+                        Waiting for an agricultural expert's response.
+                      </p>
+                    )}
+
+                  </div>
+
+                  <small className="problem-report-date">
+                    Submitted: {new Date(report.createdAt).toLocaleString()}
+                  </small>
+
+                </article>
+              )
+            })}
 
           </div>
         )}

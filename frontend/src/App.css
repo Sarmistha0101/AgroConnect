@@ -3015,3 +3015,247 @@ nav p {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* AI prediction uncertainty information */
+
+.prediction-margin-info {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: rgba(100, 116, 139, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.prediction-margin-info p {
+  margin: 0 0 6px;
+}
+
+.prediction-margin-info small {
+  color: #aeb9b0;
+  line-height: 1.5;
+}
+
+.prediction-warning {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 8px;
+  line-height: 1.6;
+}
+
+.prediction-warning h4 {
+  margin: 0 0 8px;
+}
+
+.prediction-warning p {
+  margin: 6px 0;
+}
+
+.prediction-warning-uncertain {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid #d97706;
+  color: #fcdca0;
+}
+
+.prediction-warning-info {
+  background: rgba(100, 116, 139, 0.12);
+  border: 1px solid #64748b;
+  color: #d1d5db;
+}
+
+/* Crop Disease History - Uncertainty Information */
+
+.history-review-warning,
+.history-review-info,
+.history-review-unknown {
+    padding: 15px 18px;
+    margin: 18px 0;
+    border-radius: 10px;
+    border: 1px solid;
+}
+
+.history-review-warning {
+    background: rgba(245, 158, 11, 0.10);
+    border-color: #d97706;
+    color: #fbbf24;
+}
+
+.history-review-info {
+    background: rgba(34, 197, 94, 0.08);
+    border-color: #16a34a;
+    color: #86efac;
+}
+
+.history-review-unknown {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: #64748b;
+    color: #cbd5e1;
+}
+
+.history-review-warning strong,
+.history-review-info strong,
+.history-review-unknown strong {
+    display: block;
+    margin-bottom: 7px;
+}
+
+.history-review-warning p,
+.history-review-info p,
+.history-review-unknown p {
+    margin: 0;
+    line-height: 1.6;
+    color: inherit;
+}
+
+.history-margin-card {
+    padding: 16px;
+    margin: 18px 0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    background: rgba(148, 163, 184, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.history-margin-card > span {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.history-margin-card > strong {
+    font-size: 24px;
+    color: #e2e8f0;
+}
+
+.history-margin-card small {
+    color: #94a3b8;
+    line-height: 1.5;
+}
+
+.history-saved-warning {
+    padding: 15px;
+    margin: 15px 0;
+    border-left: 4px solid #d97706;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.history-saved-warning strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #fbbf24;
+}
+
+.history-saved-warning p {
+    margin: 0;
+    line-height: 1.6;
+    color: #e2e8f0;
+}
+
+
+/* ===================================
+   AI CROP DISEASE EXPERT REVIEW
+=================================== */
+
+.ai-review-details {
+  margin: 18px 0;
+  padding: 18px;
+  background: rgba(55, 140, 220, 0.08);
+  border: 1px solid rgba(139, 197, 255, 0.3);
+  border-radius: 10px;
+}
+
+.ai-review-details > h3 {
+  color: #9bcaff;
+  margin-bottom: 16px;
+}
+
+.ai-review-details > p {
+  color: #d1e0e5;
+  line-height: 1.7;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-top-predictions {
+  margin-top: 18px;
+}
+
+.ai-top-predictions h4 {
+  color: #9ce4ac;
+  margin-bottom: 12px;
+}
+
+.ai-top-predictions .prediction-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 7px;
+  color: #d1e0d5;
+}
+
+.ai-top-predictions .prediction-item strong {
+  color: #9ce4ac;
+  white-space: nowrap;
+}
+
+.problem-report-image {
+  margin: 18px 0;
+}
+
+.problem-report-image > strong {
+  display: block;
+  color: #9ce4ac;
+  margin-bottom: 10px;
+}
+
+.problem-report-image img {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid rgba(104, 190, 128, 0.3);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.previous-expert-response {
+  margin-top: 18px;
+  padding: 15px;
+  background: rgba(40, 160, 85, 0.1);
+  border: 1px solid rgba(40, 160, 85, 0.3);
+  border-radius: 8px;
+}
+
+.previous-expert-response strong {
+  display: block;
+  color: #9ce4ac;
+  margin-bottom: 8px;
+}
+
+.previous-expert-response p {
+  color: #d1e0d5;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 600px) {
+  .ai-review-details {
+    padding: 14px;
+  }
+
+  .ai-top-predictions .prediction-item {
+    align-items: flex-start;
+  }
+
+  .problem-report-image img {
+    max-width: 100%;
+  }
+}
+

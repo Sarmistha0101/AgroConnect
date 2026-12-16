@@ -166,6 +166,18 @@ public DbSet<CropDiseasePrediction> CropDiseasePredictions { get; set; }
                 .WithMany()
                 .HasForeignKey(p => p.ExpertId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+                // Optional relationship with AI crop disease prediction
+entity.HasOne(p => p.CropDiseasePrediction)
+    .WithMany()
+    .HasForeignKey(p => p.CropDiseasePredictionId)
+    .OnDelete(DeleteBehavior.Restrict);
+
+// One AI prediction can have only one expert review request.
+// Multiple ordinary reports can still have a null prediction ID.
+entity.HasIndex(p => p.CropDiseasePredictionId)
+    .IsUnique()
+    .HasFilter("[CropDiseasePredictionId] IS NOT NULL");
         });
 
         // CropDiseasePrediction configuration
@@ -203,6 +215,13 @@ entity.Property(p => p.ImageUrl)
 
     // Index for retrieving a farmer's prediction history
     entity.HasIndex(p => new { p.FarmerId, p.CreatedAt });
+
+        entity.Property(p => p.PredictionMargin);
+
+    entity.Property(p => p.NeedsExpertReview);
+
+    entity.Property(p => p.WarningMessage)
+        .HasMaxLength(1000);
 });
     }
 }

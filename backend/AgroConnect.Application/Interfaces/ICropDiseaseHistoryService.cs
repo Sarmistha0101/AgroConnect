@@ -11,9 +11,16 @@ public interface ICropDiseaseHistoryService
         string predictedDisease,
         double confidence,
         string topPredictionsJson,
+        double predictionMargin,
+        bool needsExpertReview,
+        string warningMessage,
         CancellationToken cancellationToken = default);
 
     Task<List<CropDiseasePrediction>> GetFarmerHistoryAsync(
         string farmerId,
         CancellationToken cancellationToken = default);
+
+        Task<CropDiseasePrediction?> GetPredictionByIdAsync(
+    int predictionId,
+    string farmerId);
 }

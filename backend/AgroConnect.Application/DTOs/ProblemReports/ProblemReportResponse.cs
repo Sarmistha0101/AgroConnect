@@ -1,3 +1,4 @@
+
 namespace AgroConnect.Application.DTOs.ProblemReports;
 
 public class ProblemReportResponse
@@ -16,7 +17,22 @@ public class ProblemReportResponse
 
     public string? ExpertResponse { get; set; }
 
-    public string Status { get; set; } = string.Empty;
+    public string Status { get; set; } = "Pending";
 
     public DateTime CreatedAt { get; set; }
+
+    // Linked AI crop disease prediction details
+    public int? CropDiseasePredictionId { get; set; }
+
+    public string? PredictedDisease { get; set; }
+
+    public double? Confidence { get; set; }
+
+    public double? PredictionMargin { get; set; }
+
+    public bool? NeedsExpertReview { get; set; }
+
+    public string? WarningMessage { get; set; }
+
+    public string? TopPredictionsJson { get; set; }
 }

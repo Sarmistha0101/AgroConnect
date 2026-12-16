@@ -93,8 +93,26 @@ function AgriculturalExpertReports() {
     }
   }
 
+  const formatDiseaseName = (name) =>
+    name?.replaceAll('_', ' ') || 'Unknown'
+
+  const getTopPredictions = (json) => {
+    if (!json) return []
+
+    try {
+      const parsed = JSON.parse(json)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  }
+
   if (loading) {
-    return <div className="problem-reports-container">Loading problem reports...</div>
+    return (
+      <div className="problem-reports-container">
+        Loading problem reports...
+      </div>
+    )
   }
 
   return (
@@ -116,98 +134,182 @@ function AgriculturalExpertReports() {
       ) : (
         <div className="problem-report-list">
 
-          {reports.map((report) => (
-            <div className="problem-report-card" key={report.id}>
+          {reports.map((report) => {
+            const topPredictions = getTopPredictions(
+              report.topPredictionsJson
+            )
 
-              <div className="problem-report-header">
-                <div>
-                  <h3>{report.cropName}</h3>
-                  <span>Report #{report.id}</span>
+            const isAiReport =
+              report.cropDiseasePredictionId != null
+
+            return (
+              <div className="problem-report-card" key={report.id}>
+
+                <div className="problem-report-header">
+                  <div>
+                    <h3>{report.cropName}</h3>
+                    <span>Report #{report.id}</span>
+                  </div>
+
+                  <span
+                    className={`problem-status ${
+                      report.status === 'Resolved'
+                        ? 'resolved'
+                        : report.status === 'InProgress'
+                          ? 'in-progress'
+                          : 'pending'
+                    }`}
+                  >
+                    {report.status === 'InProgress'
+                      ? 'In Progress'
+                      : report.status}
+                  </span>
                 </div>
 
-                <span
-                  className={`problem-status ${
-                    report.status === 'Resolved'
-                      ? 'resolved'
-                      : report.status === 'InProgress'
-                        ? 'in-progress'
-                        : 'pending'
-                  }`}
-                >
-                  {report.status === 'InProgress'
-                    ? 'In Progress'
-                    : report.status}
-                </span>
-              </div>
+                {isAiReport && (
+                  <div className="ai-review-details">
 
-              <div className="problem-report-description">
-                <strong>Farmer's Problem</strong>
-                <p>{report.description}</p>
-              </div>
+                    <h3>AI Crop Disease Prediction Details</h3>
 
-              {/* Farmer's Uploaded Crop Image */}
-              {report.imageUrl && (
-                <div className="problem-report-image">
-                  <strong>Farmer's Crop Image</strong>
+                    <p>
+                      <strong>Prediction ID:</strong>{' '}
+                      {report.cropDiseasePredictionId}
+                    </p>
 
-                  <img
-                    src={`http://localhost:5000${report.imageUrl}`}
-                    alt={`Uploaded image of ${report.cropName}`}
+                    <p>
+                      <strong>Predicted Disease:</strong>{' '}
+                      {formatDiseaseName(report.predictedDisease)}
+                    </p>
+
+                    <p>
+                      <strong>AI Confidence:</strong>{' '}
+                      {report.confidence != null
+                        ? `${report.confidence}%`
+                        : 'Not available'}
+                    </p>
+
+                    <p>
+                      <strong>Prediction Margin:</strong>{' '}
+                      {report.predictionMargin != null
+                        ? `${report.predictionMargin}%`
+                        : 'Not available'}
+                    </p>
+
+                    <p>
+                      <strong>Expert Review Required:</strong>{' '}
+                      {report.needsExpertReview === true
+                        ? 'Yes'
+                        : report.needsExpertReview === false
+                          ? 'No'
+                          : 'Not available'}
+                    </p>
+
+                    {report.warningMessage && (
+                      <div className="prediction-warning prediction-warning-uncertain">
+                        <strong>AI Warning</strong>
+                        <p>{report.warningMessage}</p>
+                      </div>
+                    )}
+
+                    {topPredictions.length > 0 && (
+                      <div className="ai-top-predictions">
+                        <h4>Top AI Predictions</h4>
+
+                        {topPredictions.map((item, index) => (
+                          <div
+                            className="prediction-item"
+                            key={`${item.disease}-${index}`}
+                          >
+                            <span>
+                              {formatDiseaseName(item.disease)}
+                            </span>
+
+                            <strong>
+                              {item.confidence}%
+                            </strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                  </div>
+                )}
+
+                <div className="problem-report-description">
+                  <strong>Farmer's Problem</strong>
+                  <p>{report.description}</p>
+                </div>
+
+                {report.imageUrl && (
+                  <div className="problem-report-image">
+                    <strong>Farmer's Crop Image</strong>
+
+                    <img
+                      src={`http://localhost:5000${report.imageUrl}`}
+                      alt={`Uploaded image of ${report.cropName}`}
+                    />
+                  </div>
+                )}
+
+                {report.expertResponse && (
+                  <div className="previous-expert-response">
+                    <strong>Previously Submitted Expert Advice</strong>
+                    <p>{report.expertResponse}</p>
+                  </div>
+                )}
+
+                <div className="expert-response-section">
+
+                  <label htmlFor={`expert-response-${report.id}`}>
+                    Your Expert Advice
+                  </label>
+
+                  <textarea
+                    id={`expert-response-${report.id}`}
+                    rows="4"
+                    maxLength="2000"
+                    placeholder="Explain the possible cause and suggest a solution..."
+                    value={responses[report.id] || ''}
+                    onChange={(event) =>
+                      handleResponseChange(report.id, event.target.value)
+                    }
                   />
+
+                  <label htmlFor={`report-status-${report.id}`}>
+                    Update Report Status
+                  </label>
+
+                  <select
+                    id={`report-status-${report.id}`}
+                    value={statuses[report.id] || 'InProgress'}
+                    onChange={(event) =>
+                      handleStatusChange(report.id, event.target.value)
+                    }
+                  >
+                    <option value="InProgress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    className="problem-submit-button"
+                    disabled={submittingId === report.id}
+                    onClick={() => handleSubmitResponse(report.id)}
+                  >
+                    {submittingId === report.id
+                      ? 'Submitting...'
+                      : 'Submit Expert Response'}
+                  </button>
+
                 </div>
-              )}
 
-              <div className="expert-response-section">
-
-                <label htmlFor={`expert-response-${report.id}`}>
-                  Your Expert Advice
-                </label>
-
-                <textarea
-                  id={`expert-response-${report.id}`}
-                  rows="4"
-                  maxLength="2000"
-                  placeholder="Explain the possible cause and suggest a solution..."
-                  value={responses[report.id] || ''}
-                  onChange={(event) =>
-                    handleResponseChange(report.id, event.target.value)
-                  }
-                />
-
-                <label htmlFor={`report-status-${report.id}`}>
-                  Update Report Status
-                </label>
-
-                <select
-                  id={`report-status-${report.id}`}
-                  value={statuses[report.id] || 'InProgress'}
-                  onChange={(event) =>
-                    handleStatusChange(report.id, event.target.value)
-                  }
-                >
-                  <option value="InProgress">In Progress</option>
-                  <option value="Resolved">Resolved</option>
-                </select>
-
-                <button
-                  type="button"
-                  className="problem-submit-button"
-                  disabled={submittingId === report.id}
-                  onClick={() => handleSubmitResponse(report.id)}
-                >
-                  {submittingId === report.id
-                    ? 'Submitting...'
-                    : 'Submit Expert Response'}
-                </button>
+                <div className="problem-report-date">
+                  Submitted: {new Date(report.createdAt).toLocaleString()}
+                </div>
 
               </div>
-
-              <div className="problem-report-date">
-                Submitted: {new Date(report.createdAt).toLocaleString()}
-              </div>
-
-            </div>
-          ))}
+            )
+          })}
 
         </div>
       )}

@@ -8,6 +8,15 @@ public class CropDiseasePredictionResponse
     public double Confidence { get; set; }
 
     public List<CropDiseaseTopPrediction> TopPredictions { get; set; } = new();
+
+    // Difference between the top two prediction confidence scores.
+    public double PredictionMargin { get; set; }
+
+    // Indicates whether the prediction needs additional expert review.
+    public bool NeedsExpertReview { get; set; }
+
+    // Explanation displayed to the farmer.
+    public string WarningMessage { get; set; } = string.Empty;
 }
 
 public class CropDiseaseTopPrediction

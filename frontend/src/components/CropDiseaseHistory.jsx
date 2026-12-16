@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { getCropDiseaseHistory } from '../services/cropDiseaseService'
 
@@ -86,7 +87,7 @@ function CropDiseaseHistory() {
 
           <p>
             Review your previously analyzed crop images, AI predictions,
-            and confidence scores in one place.
+            confidence scores and expert review recommendations.
           </p>
         </div>
 
@@ -114,7 +115,6 @@ function CropDiseaseHistory() {
             onClick={fetchHistory}
             disabled={loading}
           >
-            <span>{loading ? '↻' : '⟳'}</span>
             {loading ? 'Refreshing...' : 'Refresh History'}
           </button>
         </div>
@@ -163,7 +163,13 @@ function CropDiseaseHistory() {
           <div className="crop-history-list">
 
             {history.map((item) => {
-              const predictions = item.topPredictions || []
+              const predictions = Array.isArray(item.topPredictions)
+                ? item.topPredictions
+                : []
+
+              const needsExpertReview = item.needsExpertReview
+              const predictionMargin = item.predictionMargin
+              const warningMessage = item.warningMessage
 
               return (
                 <article
@@ -187,6 +193,39 @@ function CropDiseaseHistory() {
                       Analysis Complete
                     </span>
                   </div>
+
+                  {/* Expert Review Status */}
+                  {needsExpertReview === true && (
+                    <div className="history-review-warning">
+                      <strong>Attention: Expert Review Recommended</strong>
+                      <p>
+                        This prediction has a low separation between
+                        its top two AI scores. Please consult an
+                        agricultural expert before treatment.
+                      </p>
+                    </div>
+                  )}
+
+                  {needsExpertReview === false && (
+                    <div className="history-review-info">
+                      <strong>Prediction Information</strong>
+                      <p>
+                        The top prediction is clearly ahead of the
+                        second prediction. However, this is still an
+                        AI-generated preliminary result, not a confirmed diagnosis.
+                      </p>
+                    </div>
+                  )}
+
+                  {needsExpertReview == null && (
+                    <div className="history-review-unknown">
+                      <strong>Review Information Unavailable</strong>
+                      <p>
+                        This is an older prediction. Expert review
+                        information was not recorded at that time.
+                      </p>
+                    </div>
+                  )}
 
                   {/* Main Content */}
                   <div className="crop-history-content">
@@ -232,6 +271,7 @@ function CropDiseaseHistory() {
                     {/* Prediction Details */}
                     <div className="crop-history-details">
 
+                      {/* Confidence */}
                       <div className="crop-history-confidence">
                         <span>AI Confidence Score</span>
 
@@ -253,6 +293,30 @@ function CropDiseaseHistory() {
                           its predicted category, not a guarantee.
                         </small>
                       </div>
+
+                      {/* Prediction Margin */}
+                      <div className="history-margin-card">
+                        <span>Prediction Margin</span>
+
+                        <strong>
+                          {predictionMargin == null
+                            ? 'Not available'
+                            : formatPercentage(predictionMargin)}
+                        </strong>
+
+                        <small>
+                          Difference between the top two prediction scores.
+                          A smaller margin indicates greater uncertainty.
+                        </small>
+                      </div>
+
+                      {/* Saved Warning Message */}
+                      {warningMessage && (
+                        <div className="history-saved-warning">
+                          <strong>AI Recommendation</strong>
+                          <p>{warningMessage}</p>
+                        </div>
+                      )}
 
                       {/* Metadata */}
                       <div className="crop-history-metadata">

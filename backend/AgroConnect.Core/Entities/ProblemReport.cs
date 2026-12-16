@@ -17,6 +17,12 @@ public class ProblemReport
     // Optional image showing the problem
     public string? ImageUrl { get; set; }
 
+    // Optional link to an AI crop disease prediction
+    // Null for ordinary farming problem reports
+    public int? CropDiseasePredictionId { get; set; }
+
+    public CropDiseasePrediction? CropDiseasePrediction { get; set; }
+
     // Expert assigned to handle the report
     public string? ExpertId { get; set; }
 
