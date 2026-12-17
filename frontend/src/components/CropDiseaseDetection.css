@@ -1,0 +1,385 @@
+import './CropDiseaseDetection.css'
+/* =========================================
+   AI CROP DISEASE DETECTION
+========================================= */
+
+.crop-disease-container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+  box-sizing: border-box;
+  color: #e8f5ec;
+}
+
+.crop-disease-container *,
+.crop-disease-container *::before,
+.crop-disease-container *::after {
+  box-sizing: border-box;
+}
+
+.crop-disease-intro {
+  margin-bottom: 24px;
+}
+
+.crop-disease-intro h2 {
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+
+.crop-disease-intro p {
+  line-height: 1.6;
+  margin: 0;
+}
+
+.crop-disease-card,
+.crop-disease-result {
+  width: 100%;
+  min-width: 0;
+  padding: 24px;
+  margin-bottom: 24px;
+  border: 1px solid rgba(110, 170, 130, 0.25);
+  border-radius: 16px;
+  background: rgba(12, 42, 29, 0.88);
+  overflow: visible;
+}
+
+.crop-disease-card h3,
+.crop-disease-result h3 {
+  margin: 0 0 20px;
+  line-height: 1.4;
+}
+
+.crop-disease-card p,
+.crop-disease-result p {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.crop-disease-card input[type="file"],
+.crop-disease-card select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.crop-disease-hint {
+  margin: 8px 0 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+
+.crop-image-preview {
+  margin: 20px 0;
+  padding: 16px;
+  border-radius: 10px;
+  background: rgba(30, 100, 65, 0.15);
+}
+
+.crop-image-preview h4 {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.crop-image-preview p {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+.crop-disease-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.crop-disease-actions button,
+.expert-review-section button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  line-height: 1.4;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.crop-disease-loading,
+.error-message {
+  margin: 16px 0 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   PREDICTION RESULT
+========================================= */
+
+.crop-disease-result {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.crop-disease-result > h3 {
+  margin: 0;
+}
+
+.prediction-main {
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid rgba(55, 190, 120, 0.35);
+  border-radius: 12px;
+  background: rgba(30, 120, 75, 0.16);
+}
+
+.prediction-main p {
+  margin: 6px 0;
+}
+
+.prediction-main h2 {
+  margin: 8px 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.prediction-margin-info {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid rgba(160, 190, 180, 0.25);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.prediction-margin-info p {
+  margin: 0 0 6px;
+}
+
+.prediction-margin-info small {
+  display: block;
+  line-height: 1.6;
+}
+
+/* =========================================
+   WARNINGS
+========================================= */
+
+.prediction-warning {
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.prediction-warning h4 {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.prediction-warning p {
+  margin: 8px 0 0;
+  line-height: 1.65;
+}
+
+.prediction-warning-uncertain {
+  border: 1px solid #c58b24;
+  background: rgba(150, 105, 15, 0.16);
+}
+
+.prediction-warning-info {
+  border: 1px solid rgba(55, 190, 120, 0.3);
+  background: rgba(30, 120, 75, 0.12);
+}
+
+/* =========================================
+   EXPERT REVIEW - OVERLAP FIX
+========================================= */
+
+.expert-review-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.expert-review-section h4 {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.expert-review-section p {
+  width: 100%;
+  margin: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.expert-review-section button {
+  position: static;
+  display: inline-flex;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.expert-review-section .success-message,
+.expert-review-section .error-message {
+  display: block;
+  position: static;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.expert-review-section .success-message {
+  border: 1px solid rgba(55, 190, 120, 0.35);
+  background: rgba(30, 120, 75, 0.2);
+}
+
+/* =========================================
+   TOP PREDICTIONS
+========================================= */
+
+.prediction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.prediction-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.prediction-item span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.prediction-item strong {
+  white-space: nowrap;
+}
+
+/* =========================================
+   DISEASE GUIDANCE
+========================================= */
+
+.disease-guidance {
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid rgba(110, 170, 130, 0.25);
+  border-radius: 12px;
+  background: rgba(12, 42, 29, 0.6);
+}
+
+.disease-guidance h3,
+.disease-guidance h4 {
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.disease-guidance section {
+  margin-top: 20px;
+}
+
+.disease-guidance ul {
+  padding-left: 22px;
+  margin: 10px 0;
+}
+
+.disease-guidance li {
+  margin-bottom: 8px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.crop-disease-disclaimer {
+  width: 100%;
+  margin: 0;
+  padding: 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  line-height: 1.7;
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 768px) {
+  .crop-disease-container {
+    padding: 14px;
+  }
+
+  .crop-disease-card,
+  .crop-disease-result {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .prediction-main {
+    padding: 15px;
+  }
+
+  .prediction-main h2 {
+    font-size: 21px;
+  }
+
+  .crop-disease-actions {
+    width: 100%;
+  }
+
+  .crop-disease-actions button,
+  .expert-review-section button {
+    max-width: 100%;
+  }
+
+  .prediction-item {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 420px) {
+  .crop-disease-container {
+    padding: 10px;
+  }
+
+  .crop-disease-card,
+  .crop-disease-result {
+    padding: 13px;
+  }
+
+  .prediction-warning,
+  .disease-guidance {
+    padding: 13px;
+  }
+}

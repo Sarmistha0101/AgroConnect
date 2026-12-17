@@ -1,3 +1,4 @@
+
 namespace AgroConnect.Core.Entities;
 
 public class CropDiseasePrediction
@@ -13,6 +14,18 @@ public class CropDiseasePrediction
     // Relative URL of the saved crop leaf image
     public string ImageUrl { get; set; } = string.Empty;
 
+    // Crop selected by the farmer.
+    // Nullable to support existing history records.
+    public string? SelectedCrop { get; set; }
+
+    // Crop identified by the AI model.
+    // Nullable to support existing history records.
+    public string? PredictedCrop { get; set; }
+
+    // Whether the farmer-selected crop differs from the AI crop.
+    // Nullable to support existing history records.
+    public bool? CropMismatch { get; set; }
+
     // Disease predicted by the AI model
     public string PredictedDisease { get; set; } = string.Empty;
 
@@ -23,7 +36,6 @@ public class CropDiseasePrediction
     public string TopPredictionsJson { get; set; } = "[]";
 
     // Difference between the first and second prediction scores
-    // Nullable to support older history records.
     public double? PredictionMargin { get; set; }
 
     // Whether the prediction requires agricultural expert review

@@ -25,6 +25,7 @@ public class CropDiseaseService : ICropDiseaseService
         Stream imageStream,
         string fileName,
         string contentType,
+        string selectedCrop,
         CancellationToken cancellationToken = default)
     {
         using var formData = new MultipartFormDataContent();
@@ -35,6 +36,10 @@ public class CropDiseaseService : ICropDiseaseService
             new MediaTypeHeaderValue(contentType);
 
         formData.Add(imageContent, "file", fileName);
+
+        formData.Add(
+            new StringContent(selectedCrop),
+            "selected_crop");
 
         using var response = await _httpClient.PostAsync(
             "/predict",

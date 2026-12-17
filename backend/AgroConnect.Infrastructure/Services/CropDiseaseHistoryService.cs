@@ -1,3 +1,4 @@
+
 using AgroConnect.Application.Interfaces;
 using AgroConnect.Core.Entities;
 using AgroConnect.Infrastructure.Persistence;
@@ -18,6 +19,9 @@ public class CropDiseaseHistoryService : ICropDiseaseHistoryService
         string farmerId,
         string imageFileName,
         string imageUrl,
+        string selectedCrop,
+        string predictedCrop,
+        bool cropMismatch,
         string predictedDisease,
         double confidence,
         string topPredictionsJson,
@@ -31,6 +35,9 @@ public class CropDiseaseHistoryService : ICropDiseaseHistoryService
             FarmerId = farmerId,
             ImageFileName = imageFileName,
             ImageUrl = imageUrl,
+            SelectedCrop = selectedCrop,
+            PredictedCrop = predictedCrop,
+            CropMismatch = cropMismatch,
             PredictedDisease = predictedDisease,
             Confidence = confidence,
             TopPredictionsJson = topPredictionsJson,
@@ -59,13 +66,13 @@ public class CropDiseaseHistoryService : ICropDiseaseHistoryService
     }
 
     public async Task<CropDiseasePrediction?> GetPredictionByIdAsync(
-    int predictionId,
-    string farmerId)
-{
-    return await _context.CropDiseasePredictions
-        .AsNoTracking()
-        .FirstOrDefaultAsync(p =>
-            p.Id == predictionId &&
-            p.FarmerId == farmerId);
-}
+        int predictionId,
+        string farmerId)
+    {
+        return await _context.CropDiseasePredictions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p =>
+                p.Id == predictionId &&
+                p.FarmerId == farmerId);
+    }
 }

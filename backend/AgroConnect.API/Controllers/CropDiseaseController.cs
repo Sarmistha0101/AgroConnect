@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using System.Text.Json;
 using AgroConnect.Application.Interfaces;
@@ -24,6 +25,25 @@ public class CropDiseaseController : ControllerBase
         ["image/webp"] = ".webp"
     };
 
+    private static readonly HashSet<string> SupportedCrops = new(
+        StringComparer.Ordinal)
+    {
+        "Apple",
+        "Blueberry",
+        "Cherry_(including_sour)",
+        "Corn_(maize)",
+        "Grape",
+        "Orange",
+        "Peach",
+        "Pepper,_bell",
+        "Potato",
+        "Raspberry",
+        "Soybean",
+        "Squash",
+        "Strawberry",
+        "Tomato"
+    };
+
     public CropDiseaseController(
         ICropDiseaseService cropDiseaseService,
         ICropDiseaseHistoryService historyService,
@@ -39,6 +59,7 @@ public class CropDiseaseController : ControllerBase
     [RequestSizeLimit(MaxFileSize)]
     public async Task<IActionResult> Predict(
         IFormFile file,
+        [FromForm] string selectedCrop,
         CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
@@ -49,6 +70,15 @@ public class CropDiseaseController : ControllerBase
 
         if (!AllowedContentTypes.TryGetValue(file.ContentType, out var extension))
             return BadRequest(new { message = "Only JPG, PNG and WEBP images are supported." });
+
+        if (string.IsNullOrWhiteSpace(selectedCrop) ||
+            !SupportedCrops.Contains(selectedCrop))
+        {
+            return BadRequest(new
+            {
+                message = "Please select a valid supported crop."
+            });
+        }
 
         var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -67,6 +97,7 @@ public class CropDiseaseController : ControllerBase
                 imageStream,
                 originalFileName,
                 file.ContentType,
+                selectedCrop,
                 cancellationToken);
 
             var storedFileName = $"{Guid.NewGuid():N}{extension}";
@@ -95,18 +126,20 @@ public class CropDiseaseController : ControllerBase
             var topPredictionsJson = JsonSerializer.Serialize(
                 result.TopPredictions);
 
-            // Save prediction and uncertainty information in SQL Server.
-            var savedPrediction = await _historyService.SavePredictionAsync(
-                farmerId,
-                originalFileName,
-                imageUrl,
-                result.PredictedDisease,
-                result.Confidence,
-                topPredictionsJson,
-                result.PredictionMargin,
-                result.NeedsExpertReview,
-                result.WarningMessage,
-                cancellationToken);
+           var savedPrediction = await _historyService.SavePredictionAsync(
+    farmerId,
+    originalFileName,
+    imageUrl,
+    result.SelectedCrop,
+    result.PredictedCrop,
+    result.CropMismatch,
+    result.PredictedDisease,
+    result.Confidence,
+    topPredictionsJson,
+    result.PredictionMargin,
+    result.NeedsExpertReview,
+    result.WarningMessage,
+    cancellationToken);
 
             return Ok(new
             {
@@ -114,6 +147,7 @@ public class CropDiseaseController : ControllerBase
                 predictionId = savedPrediction.Id,
                 filename = originalFileName,
                 imageUrl,
+                selectedCrop,
                 prediction = result,
                 message = "Crop disease prediction completed and saved successfully."
             });
@@ -159,6 +193,9 @@ public class CropDiseaseController : ControllerBase
             p.Id,
             p.ImageFileName,
             p.ImageUrl,
+            p.SelectedCrop,
+p.PredictedCrop,
+p.CropMismatch,
             p.PredictedDisease,
             p.Confidence,
             p.PredictionMargin,

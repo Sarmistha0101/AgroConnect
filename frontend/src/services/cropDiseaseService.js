@@ -1,10 +1,12 @@
+
 import axiosInstance from '../api/axiosInstance'
 
-// Upload crop image and receive AI prediction
-export const predictCropDisease = async (imageFile) => {
+// Upload crop image and selected crop for AI prediction.
+export const predictCropDisease = async (imageFile, selectedCrop) => {
   const formData = new FormData()
 
   formData.append('file', imageFile)
+  formData.append('selectedCrop', selectedCrop)
 
   const response = await axiosInstance.post(
     '/CropDisease/predict',
@@ -14,7 +16,7 @@ export const predictCropDisease = async (imageFile) => {
   return response.data
 }
 
-// Get prediction history for the logged-in farmer
+// Get prediction history for the logged-in farmer.
 export const getCropDiseaseHistory = async () => {
   const response = await axiosInstance.get('/CropDisease/history')
   return response.data

@@ -1,28 +1,49 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getCropDiseaseHistory } from '../services/cropDiseaseService'
 
 const API_BASE_URL = 'http://localhost:5000'
+const ITEMS_PER_PAGE = 5
 
 function CropDiseaseHistory() {
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Search and filters
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedCropFilter, setSelectedCropFilter] = useState('all')
+  const [mismatchFilter, setMismatchFilter] = useState('all')
+  const [expertReviewFilter, setExpertReviewFilter] = useState('all')
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
+
+  // --------------------------------------------------
+  // Load crop disease history
+  // --------------------------------------------------
+
   const fetchHistory = async () => {
     try {
       setLoading(true)
       setError('')
 
-      const data = await getCropDiseaseHistory()
-      setHistory(Array.isArray(data) ? data : [])
-    } catch (err) {
-      console.error('Crop Disease History Error:', err)
+      const response = await getCropDiseaseHistory()
 
+      const records = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.data?.items)
+            ? response.data.items
+            : []
+
+      setHistory(records)
+    } catch (err) {
+      console.error('Failed to load crop disease history:', err)
       setError(
         err.response?.data?.message ||
-        err.response?.data?.title ||
-        'Unable to load crop disease prediction history. Please try again.'
+        'Unable to load crop disease history. Please try again.'
       )
     } finally {
       setLoading(false)
@@ -33,386 +54,675 @@ function CropDiseaseHistory() {
     fetchHistory()
   }, [])
 
-  const formatDiseaseName = (name) => {
-    if (!name) return 'Unknown Disease'
+  // --------------------------------------------------
+  // Formatting helpers
+  // --------------------------------------------------
 
-    return name
-      .replaceAll('___', ' ')
-      .replaceAll('_', ' ')
-      .trim()
-      .split(/\s+/)
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ')
+  const formatCropName = (crop) => {
+    if (!crop) return 'Unknown'
+
+    return String(crop)
+      .replace(/___/g, ' - ')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (char) => char.toUpperCase())
+  }
+
+  const formatDiseaseName = (disease) => {
+    if (!disease) return 'Unknown Disease'
+
+    return String(disease)
+      .replace(/___/g, ' - ')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (char) => char.toUpperCase())
   }
 
   const formatPercentage = (value) => {
-    const percentage = Number(value)
+    if (value === null || value === undefined || value === '') {
+      return 'N/A'
+    }
 
-    return Number.isFinite(percentage)
-      ? `${percentage.toFixed(2)}%`
-      : 'N/A'
+    const number = Number(value)
+
+    if (Number.isNaN(number)) return 'N/A'
+
+    return `${number.toFixed(2)}%`
   }
 
-  const getProgressWidth = (value) => {
-    const percentage = Number(value)
+  const formatDate = (dateValue) => {
+    if (!dateValue) return 'Date unavailable'
 
-    if (!Number.isFinite(percentage)) return 0
+    const date = new Date(dateValue)
 
-    return Math.min(100, Math.max(0, percentage))
-  }
-
-  const formatDate = (date) => {
-    if (!date) return 'Date unavailable'
-
-    const parsedDate = new Date(date)
-
-    if (Number.isNaN(parsedDate.getTime())) {
+    if (Number.isNaN(date.getTime())) {
       return 'Date unavailable'
     }
 
-    return parsedDate.toLocaleString()
+    return date.toLocaleString()
   }
 
+  const getImageUrl = (item) => {
+    if (item.imageUrl) {
+      if (item.imageUrl.startsWith('http')) {
+        return item.imageUrl
+      }
+
+      return `${API_BASE_URL}${item.imageUrl.startsWith('/') ? '' : '/'}${item.imageUrl}`
+    }
+
+    if (item.imageFileName) {
+      return `${API_BASE_URL}/uploads/crop-disease/${item.imageFileName}`
+    }
+
+    return null
+  }
+
+  // --------------------------------------------------
+  // Available crop names
+  // --------------------------------------------------
+
+  const availableCrops = useMemo(() => {
+    const crops = history
+      .map((item) => item.selectedCrop)
+      .filter(Boolean)
+
+    return [...new Set(crops)].sort()
+  }, [history])
+
+  // --------------------------------------------------
+  // Analytics
+  // --------------------------------------------------
+
+  const analytics = useMemo(() => ({
+    totalPredictions: history.length,
+
+    cropMismatches: history.filter(
+      (item) => item.cropMismatch === true
+    ).length,
+
+    expertReviews: history.filter(
+      (item) => item.needsExpertReview === true
+    ).length,
+
+    cropMatches: history.filter(
+      (item) => item.cropMismatch === false
+    ).length
+  }), [history])
+
+  // --------------------------------------------------
+  // Search and filtering
+  // --------------------------------------------------
+
+  const filteredHistory = useMemo(() => {
+    return history.filter((item) => {
+      const search = searchTerm.toLowerCase().trim()
+
+      const matchesSearch =
+        !search ||
+        String(item.predictedDisease || '').toLowerCase().includes(search) ||
+        String(item.selectedCrop || '').toLowerCase().includes(search) ||
+        String(item.predictedCrop || '').toLowerCase().includes(search)
+
+      const matchesCrop =
+        selectedCropFilter === 'all' ||
+        item.selectedCrop === selectedCropFilter
+
+      let matchesMismatch = true
+
+      if (mismatchFilter === 'mismatch') {
+        matchesMismatch = item.cropMismatch === true
+      } else if (mismatchFilter === 'match') {
+        matchesMismatch = item.cropMismatch === false
+      } else if (mismatchFilter === 'unknown') {
+        matchesMismatch =
+          item.cropMismatch === null ||
+          item.cropMismatch === undefined
+      }
+
+      let matchesExpertReview = true
+
+      if (expertReviewFilter === 'required') {
+        matchesExpertReview = item.needsExpertReview === true
+      } else if (expertReviewFilter === 'not-required') {
+        matchesExpertReview = item.needsExpertReview === false
+      } else if (expertReviewFilter === 'unknown') {
+        matchesExpertReview =
+          item.needsExpertReview === null ||
+          item.needsExpertReview === undefined
+      }
+
+      return (
+        matchesSearch &&
+        matchesCrop &&
+        matchesMismatch &&
+        matchesExpertReview
+      )
+    })
+  }, [
+    history,
+    searchTerm,
+    selectedCropFilter,
+    mismatchFilter,
+    expertReviewFilter
+  ])
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [
+    searchTerm,
+    selectedCropFilter,
+    mismatchFilter,
+    expertReviewFilter
+  ])
+
+  // --------------------------------------------------
+  // Pagination
+  // --------------------------------------------------
+
+  const totalPages = Math.ceil(filteredHistory.length / ITEMS_PER_PAGE)
+
+  const paginatedHistory = filteredHistory.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  const goToPage = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page)
+    }
+  }
+
+  // --------------------------------------------------
+  // Clear filters
+  // --------------------------------------------------
+
+  const clearFilters = () => {
+    setSearchTerm('')
+    setSelectedCropFilter('all')
+    setMismatchFilter('all')
+    setExpertReviewFilter('all')
+    setCurrentPage(1)
+  }
+
+  const hasActiveFilters =
+    searchTerm !== '' ||
+    selectedCropFilter !== 'all' ||
+    mismatchFilter !== 'all' ||
+    expertReviewFilter !== 'all'
+
+  // --------------------------------------------------
+  // Export filtered history to CSV
+  // --------------------------------------------------
+
+  const exportHistoryToCSV = () => {
+    if (filteredHistory.length === 0) {
+      alert('No records available to export.')
+      return
+    }
+
+    const headers = [
+      'Prediction ID',
+      'Selected Crop',
+      'Predicted Crop',
+      'Predicted Disease',
+      'Confidence',
+      'Prediction Margin',
+      'Crop Mismatch',
+      'Expert Review Required',
+      'Analysis Date'
+    ]
+
+    const escapeCSV = (value) => {
+      const text = String(value ?? '')
+      return `"${text.replace(/"/g, '""')}"`
+    }
+
+    const rows = filteredHistory.map((item) => [
+      item.id,
+      item.selectedCrop || 'Unknown',
+      item.predictedCrop || 'Unknown',
+      item.predictedDisease || 'Unknown',
+      item.confidence ?? '',
+      item.predictionMargin ?? '',
+      item.cropMismatch === true
+        ? 'Yes'
+        : item.cropMismatch === false
+          ? 'No'
+          : 'Unknown',
+      item.needsExpertReview === true
+        ? 'Yes'
+        : item.needsExpertReview === false
+          ? 'No'
+          : 'Unknown',
+      item.createdAt || ''
+    ])
+
+    const csvContent = [
+      headers.map(escapeCSV).join(','),
+      ...rows.map((row) => row.map(escapeCSV).join(','))
+    ].join('\n')
+
+    const blob = new Blob(
+      [csvContent],
+      { type: 'text/csv;charset=utf-8;' }
+    )
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = 'crop-disease-history.csv'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+
+    URL.revokeObjectURL(url)
+  }
+
+  // --------------------------------------------------
+  // Loading state
+  // --------------------------------------------------
+
+  if (loading) {
+    return (
+      <div className="crop-history-container">
+        <div className="crop-history-loading">
+          <p>Loading crop disease history...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // --------------------------------------------------
+  // Main UI
+  // --------------------------------------------------
+
   return (
-    <div className="crop-history-page">
+    <div className="crop-history-container">
 
-      {/* Page Heading */}
-      <div className="crop-history-heading">
+      {/* Header */}
+      <div className="crop-history-panel-header">
         <div>
-          <span className="crop-history-eyebrow">
-            AGROCONNECT AI
-          </span>
-
-          <h1>Crop Disease Prediction History</h1>
-
-          <p>
-            Review your previously analyzed crop images, AI predictions,
-            confidence scores and expert review recommendations.
-          </p>
+          <h2>🌿 Crop Disease History</h2>
+          <p>Review your previous crop disease predictions.</p>
         </div>
 
-        <div className="crop-history-count">
-          <span>Total Predictions</span>
-          <strong>{history.length}</strong>
+        <div className="crop-history-header-actions">
+          <button
+            className="crop-history-export"
+            onClick={exportHistoryToCSV}
+            disabled={filteredHistory.length === 0}
+          >
+            Export CSV
+          </button>
+
+          <button
+            className="crop-history-refresh"
+            onClick={fetchHistory}
+          >
+            ↻ Refresh History
+          </button>
         </div>
       </div>
 
-      {/* History Section */}
-      <section className="crop-history-panel">
+      {/* Error message */}
+      {error && (
+        <div className="crop-history-error">
+          {error}
+        </div>
+      )}
 
-        <div className="crop-history-panel-header">
-          <div>
-            <h2>Your Prediction History</h2>
-            <p>
-              Each record contains the uploaded image and the model's
-              prediction results.
-            </p>
-          </div>
+      {/* Analytics */}
+      <div className="crop-disease-analytics">
 
-          <button
-            type="button"
-            className="crop-history-refresh"
-            onClick={fetchHistory}
-            disabled={loading}
-          >
-            {loading ? 'Refreshing...' : 'Refresh History'}
-          </button>
+        <div className="crop-analytics-card total">
+          <span>Total Predictions</span>
+          <h2>{analytics.totalPredictions}</h2>
+          <p>All recorded predictions</p>
         </div>
 
-        {/* Loading */}
-        {loading && (
-          <div className="crop-history-message">
-            <div className="crop-history-spinner"></div>
-            <p>Loading your prediction history...</p>
-          </div>
+        <div className="crop-analytics-card mismatch">
+          <span>Crop Mismatches</span>
+          <h2>{analytics.cropMismatches}</h2>
+          <p>Selected and predicted crop differ</p>
+        </div>
+
+        <div className="crop-analytics-card review">
+          <span>Expert Reviews</span>
+          <h2>{analytics.expertReviews}</h2>
+          <p>Predictions requiring expert review</p>
+        </div>
+
+        <div className="crop-analytics-card match">
+          <span>Crop Matches</span>
+          <h2>{analytics.cropMatches}</h2>
+          <p>Selected and predicted crop match</p>
+        </div>
+
+      </div>
+
+      {/* Search and filters */}
+      <div className="crop-history-filters">
+
+        <input
+          type="text"
+          className="crop-history-search"
+          placeholder="Search disease or crop..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+
+        <select
+          value={selectedCropFilter}
+          onChange={(e) => setSelectedCropFilter(e.target.value)}
+        >
+          <option value="all">All Crops</option>
+
+          {availableCrops.map((crop) => (
+            <option key={crop} value={crop}>
+              {formatCropName(crop)}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={mismatchFilter}
+          onChange={(e) => setMismatchFilter(e.target.value)}
+        >
+          <option value="all">All Crop Verification</option>
+          <option value="mismatch">Crop Mismatch</option>
+          <option value="match">Crop Match</option>
+          <option value="unknown">Unknown</option>
+        </select>
+
+        <select
+          value={expertReviewFilter}
+          onChange={(e) => setExpertReviewFilter(e.target.value)}
+        >
+          <option value="all">All Expert Review Status</option>
+          <option value="required">Review Required</option>
+          <option value="not-required">Review Not Required</option>
+          <option value="unknown">Unknown</option>
+        </select>
+
+        {hasActiveFilters && (
+          <button
+            className="crop-history-clear-filters"
+            onClick={clearFilters}
+          >
+            Clear Filters
+          </button>
         )}
 
-        {/* Error */}
-        {!loading && error && (
-          <div className="crop-history-error">
-            <strong>Unable to load history</strong>
-            <p>{error}</p>
+        <span className="crop-history-filter-count">
+          {filteredHistory.length} record(s) found
+        </span>
 
+      </div>
+
+      {/* History records */}
+      {filteredHistory.length === 0 ? (
+        <div className="crop-history-empty">
+          <h3>No Records Found</h3>
+          <p>
+            {history.length === 0
+              ? 'You have not made any crop disease predictions yet.'
+              : 'No records match your search or selected filters.'}
+          </p>
+
+          {hasActiveFilters && (
             <button
-              type="button"
-              onClick={fetchHistory}
-              className="crop-history-retry"
+              className="crop-history-clear-filters"
+              onClick={clearFilters}
             >
-              Try Again
+              Clear Filters
             </button>
-          </div>
-        )}
-
-        {/* Empty State */}
-        {!loading && !error && history.length === 0 && (
-          <div className="crop-history-empty">
-            <div className="crop-history-empty-icon">🌿</div>
-
-            <h3>No Predictions Yet</h3>
-
-            <p>
-              You have not analyzed any crop images yet.
-              Upload a crop leaf image using Crop Disease Detection
-              to see your results here.
-            </p>
-          </div>
-        )}
-
-        {/* Prediction Records */}
-        {!loading && !error && history.length > 0 && (
+          )}
+        </div>
+      ) : (
+        <>
           <div className="crop-history-list">
 
-            {history.map((item) => {
-              const predictions = Array.isArray(item.topPredictions)
-                ? item.topPredictions
-                : []
-
-              const needsExpertReview = item.needsExpertReview
-              const predictionMargin = item.predictionMargin
-              const warningMessage = item.warningMessage
+            {paginatedHistory.map((item) => {
+              const imageUrl = getImageUrl(item)
 
               return (
-                <article
-                  className="crop-history-record"
+                <div
+                  className="crop-history-card"
                   key={item.id}
                 >
 
-                  {/* Record Header */}
-                  <div className="crop-history-record-header">
+                  {/* Record heading */}
+                  <div className="crop-history-card-header">
                     <div>
-                      <span className="crop-history-record-label">
-                        PREDICTION #{item.id}
-                      </span>
-
                       <h3>
                         {formatDiseaseName(item.predictedDisease)}
                       </h3>
+
+                      <p>
+                        Prediction ID: {item.id}
+                      </p>
                     </div>
 
-                    <span className="crop-history-status">
-                      Analysis Complete
+                    <span className="crop-history-date">
+                      {formatDate(item.createdAt)}
                     </span>
                   </div>
 
-                  {/* Expert Review Status */}
-                  {needsExpertReview === true && (
-                    <div className="history-review-warning">
-                      <strong>Attention: Expert Review Recommended</strong>
+                  {/* Crop verification */}
+                  <div className="crop-verification-section">
+                    <h4>Crop Verification</h4>
+
+                    <div className="crop-verification-details">
                       <p>
-                        This prediction has a low separation between
-                        its top two AI scores. Please consult an
-                        agricultural expert before treatment.
+                        <strong>Selected Crop:</strong>{' '}
+                        {formatCropName(item.selectedCrop)}
                       </p>
-                    </div>
-                  )}
 
-                  {needsExpertReview === false && (
-                    <div className="history-review-info">
-                      <strong>Prediction Information</strong>
                       <p>
-                        The top prediction is clearly ahead of the
-                        second prediction. However, this is still an
-                        AI-generated preliminary result, not a confirmed diagnosis.
-                      </p>
-                    </div>
-                  )}
-
-                  {needsExpertReview == null && (
-                    <div className="history-review-unknown">
-                      <strong>Review Information Unavailable</strong>
-                      <p>
-                        This is an older prediction. Expert review
-                        information was not recorded at that time.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Main Content */}
-                  <div className="crop-history-content">
-
-                    {/* Uploaded Image */}
-                    <div className="crop-history-image-section">
-                      <h4>Uploaded Crop Image</h4>
-
-                      {item.imageUrl ? (
-                        <div className="crop-history-image-frame">
-                          <img
-                            src={`${API_BASE_URL}${item.imageUrl}`}
-                            alt={`Crop leaf showing ${formatDiseaseName(
-                              item.predictedDisease
-                            )}`}
-                            onError={(event) => {
-                              event.currentTarget
-                                .parentElement
-                                ?.classList.add('image-load-failed')
-                            }}
-                          />
-
-                          <div className="crop-history-image-fallback">
-                            <span>🖼️</span>
-                            <p>Image preview unavailable</p>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="crop-history-image-fallback image-missing">
-                          <span>🖼️</span>
-                          <p>
-                            Image is unavailable for this older prediction.
-                          </p>
-                        </div>
-                      )}
-
-                      <p className="crop-history-filename">
-                        <span>File:</span>
-                        {item.imageFileName || 'Filename unavailable'}
+                        <strong>Predicted Crop:</strong>{' '}
+                        {formatCropName(item.predictedCrop)}
                       </p>
                     </div>
 
-                    {/* Prediction Details */}
+                    {item.cropMismatch === true && (
+                      <div className="crop-mismatch-warning">
+                        ⚠️ Crop mismatch detected. The selected crop
+                        differs from the model's predicted crop.
+                      </div>
+                    )}
+
+                    {item.cropMismatch === false && (
+                      <div className="crop-match-message">
+                        ✓ Selected crop matches the predicted crop.
+                      </div>
+                    )}
+
+                    {(item.cropMismatch === null ||
+                      item.cropMismatch === undefined) && (
+                      <div className="crop-verification-unknown">
+                        Crop verification information is unavailable
+                        for this record.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Expert review */}
+                  <div className="crop-expert-review-section">
+                    <h4>Expert Review</h4>
+
+                    {item.needsExpertReview === true ? (
+                      <div className="crop-expert-review-warning">
+                        ⚠️ Expert review recommended.
+                      </div>
+                    ) : item.needsExpertReview === false ? (
+                      <div className="crop-expert-review-success">
+                        ✓ Expert review is not currently flagged.
+                      </div>
+                    ) : (
+                      <div className="crop-expert-review-unknown">
+                        Expert review status is unavailable.
+                      </div>
+                    )}
+
+                    {item.warningMessage && (
+                      <p className="crop-history-warning-message">
+                        {item.warningMessage}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Image and prediction details */}
+                  <div className="crop-history-card-content">
+
+                    {imageUrl && (
+                      <div className="crop-history-image">
+                        <img
+                          src={imageUrl}
+                          alt="Uploaded crop leaf"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none'
+                          }}
+                        />
+                      </div>
+                    )}
+
                     <div className="crop-history-details">
 
-                      {/* Confidence */}
-                      <div className="crop-history-confidence">
-                        <span>AI Confidence Score</span>
+                      <p>
+                        <strong>Confidence:</strong>{' '}
+                        {formatPercentage(item.confidence)}
+                      </p>
 
-                        <strong>
-                          {formatPercentage(item.confidence)}
-                        </strong>
+                      <p>
+                        <strong>Prediction Margin:</strong>{' '}
+                        {formatPercentage(item.predictionMargin)}
+                      </p>
 
-                        <div className="crop-history-confidence-track">
-                          <div
-                            className="crop-history-confidence-fill"
-                            style={{
-                              width: `${getProgressWidth(item.confidence)}%`
-                            }}
-                          ></div>
-                        </div>
-
-                        <small>
-                          Confidence represents the model's score for
-                          its predicted category, not a guarantee.
-                        </small>
-                      </div>
-
-                      {/* Prediction Margin */}
-                      <div className="history-margin-card">
-                        <span>Prediction Margin</span>
-
-                        <strong>
-                          {predictionMargin == null
-                            ? 'Not available'
-                            : formatPercentage(predictionMargin)}
-                        </strong>
-
-                        <small>
-                          Difference between the top two prediction scores.
-                          A smaller margin indicates greater uncertainty.
-                        </small>
-                      </div>
-
-                      {/* Saved Warning Message */}
-                      {warningMessage && (
-                        <div className="history-saved-warning">
-                          <strong>AI Recommendation</strong>
-                          <p>{warningMessage}</p>
-                        </div>
-                      )}
-
-                      {/* Metadata */}
-                      <div className="crop-history-metadata">
-
-                        <div>
-                          <span>Prediction ID</span>
-                          <strong>#{item.id}</strong>
-                        </div>
-
-                        <div>
-                          <span>Analysis Date</span>
-                          <strong>{formatDate(item.createdAt)}</strong>
-                        </div>
-
-                      </div>
-
-                      {/* Top Predictions */}
-                      <div className="crop-history-top-predictions">
-                        <h4>Top 3 AI Predictions</h4>
-
-                        {predictions.length > 0 ? (
-                          <div className="crop-history-prediction-list">
-                            {predictions.slice(0, 3).map(
-                              (prediction, index) => {
-                                const disease =
-                                  prediction.disease ||
-                                  prediction.Disease
-
-                                const confidence =
-                                  prediction.confidence ??
-                                  prediction.Confidence
-
-                                return (
-                                  <div
-                                    className="crop-history-prediction-item"
-                                    key={`${item.id}-${index}`}
-                                  >
-                                    <div className="crop-history-prediction-info">
-                                      <div className="crop-history-prediction-name">
-                                        <span className="crop-history-rank">
-                                          {index + 1}
-                                        </span>
-
-                                        <strong>
-                                          {formatDiseaseName(disease)}
-                                        </strong>
-                                      </div>
-
-                                      <span className="crop-history-prediction-percent">
-                                        {formatPercentage(confidence)}
-                                      </span>
-                                    </div>
-
-                                    <div className="crop-history-progress-track">
-                                      <div
-                                        className="crop-history-progress-fill"
-                                        style={{
-                                          width: `${getProgressWidth(confidence)}%`
-                                        }}
-                                      ></div>
-                                    </div>
-                                  </div>
-                                )
-                              }
-                            )}
-                          </div>
-                        ) : (
-                          <p className="crop-history-no-predictions">
-                            Additional prediction details are unavailable.
-                          </p>
-                        )}
-                      </div>
+                      <p>
+                        <strong>Analysis Date:</strong>{' '}
+                        {formatDate(item.createdAt)}
+                      </p>
 
                     </div>
                   </div>
 
-                  {/* Disclaimer */}
-                  <div className="crop-history-disclaimer">
-                    <span>ⓘ</span>
+                  {/* Top predictions */}
+                  {Array.isArray(item.topPredictions) &&
+                    item.topPredictions.length > 0 && (
+                      <div className="crop-history-top-predictions">
+                        <h4>Top Predictions</h4>
 
+                        <div className="crop-history-prediction-list">
+                          {item.topPredictions
+  .slice(0, 3)
+  .map((prediction, index) => {
+    const diseaseName =
+      prediction.Disease ||
+      prediction.disease ||
+      prediction.label ||
+      prediction.className ||
+      prediction.predictedDisease ||
+      'Unknown'
+
+    const confidence =
+      prediction.Confidence ??
+      prediction.confidence ??
+      prediction.probability
+
+    const formattedDisease = formatDiseaseName(diseaseName)
+
+    return (
+      <div
+        className="crop-history-prediction-item"
+        key={index}
+      >
+        <span className="prediction-rank">
+          {index + 1}
+        </span>
+
+        <span className="prediction-disease">
+          {formattedDisease}
+        </span>
+
+        <strong className="prediction-confidence">
+          {confidence != null
+            ? `${Number(confidence).toFixed(2)}%`
+            : 'N/A'}
+        </strong>
+      </div>
+    )
+  })}
+                        </div>
+                      </div>
+                    )}
+
+                  <div className="crop-history-disclaimer">
                     <p>
-                      <strong>Important:</strong> This is an AI-generated
-                      preliminary prediction. It is not a confirmed
-                      agricultural diagnosis. Consult an agricultural
-                      expert before making treatment decisions.
+                      ⓘ AI predictions are provided for informational
+                      purposes. Please consult an agricultural expert
+                      before taking important crop-treatment decisions.
                     </p>
                   </div>
 
-                </article>
+                </div>
               )
             })}
 
           </div>
-        )}
 
-      </section>
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="crop-history-pagination">
+
+              <div className="crop-history-pagination-info">
+                Showing{' '}
+                {(currentPage - 1) * ITEMS_PER_PAGE + 1}
+                {' '}to{' '}
+                {Math.min(
+                  currentPage * ITEMS_PER_PAGE,
+                  filteredHistory.length
+                )}
+                {' '}of {filteredHistory.length} records
+              </div>
+
+              <div className="crop-history-page-numbers">
+
+                <button
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </button>
+
+                {Array.from(
+                  { length: totalPages },
+                  (_, index) => index + 1
+                ).map((page) => (
+                  <button
+                    key={page}
+                    className={
+                      currentPage === page ? 'active' : ''
+                    }
+                    onClick={() => goToPage(page)}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                <button
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </button>
+
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
     </div>
   )
 }

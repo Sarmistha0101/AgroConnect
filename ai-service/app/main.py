@@ -2,15 +2,15 @@
 from io import BytesIO
 
 from PIL import Image, UnidentifiedImageError
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 
-from app.predictor import predict_disease
+from app.predictor import predict_disease, SUPPORTED_CROPS
 
 
 app = FastAPI(
     title="AgroConnect AI Crop Disease Detection",
     description="AI-powered crop disease prediction using TensorFlow.",
-    version="1.0.0"
+    version="1.1.0"
 )
 
 
@@ -27,13 +27,15 @@ def health_check():
     return {
         "status": "Healthy",
         "service": "Crop Disease Detection",
-        "model": "Fine-tuned MobileNetV2"
+        "model": "Fine-tuned MobileNetV2",
+        "supported_crops": SUPPORTED_CROPS
     }
 
 
 @app.post("/predict")
 async def predict_crop_disease(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    selected_crop: str = Form(...)
 ):
     allowed_types = [
         "image/jpeg",
@@ -45,6 +47,12 @@ async def predict_crop_disease(
         raise HTTPException(
             status_code=400,
             detail="Only JPG, PNG and WEBP images are supported."
+        )
+
+    if selected_crop not in SUPPORTED_CROPS:
+        raise HTTPException(
+            status_code=400,
+            detail="Please select a supported crop."
         )
 
     image_data = await file.read()
@@ -66,11 +74,16 @@ async def predict_crop_disease(
 
         with Image.open(image_file) as uploaded_image:
             uploaded_image.load()
-            result = predict_disease(uploaded_image)
+
+            result = predict_disease(
+                uploaded_image,
+                selected_crop
+            )
 
         return {
             "success": True,
             "filename": file.filename,
+            "selected_crop": selected_crop,
             "prediction": result,
             "message": "Crop disease prediction completed."
         }
@@ -81,9 +94,15 @@ async def predict_crop_disease(
             detail="The uploaded file is not a valid readable image."
         )
 
-    except Exception as error:
+    except ValueError as error:
         raise HTTPException(
             status_code=400,
+            detail=str(error)
+        )
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
             detail=f"Unable to process image: {str(error)}"
         )
 

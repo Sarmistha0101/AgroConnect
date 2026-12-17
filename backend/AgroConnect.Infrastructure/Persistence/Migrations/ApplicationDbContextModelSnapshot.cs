@@ -64,6 +64,9 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool?>("CropMismatch")
+                        .HasColumnType("bit");
+
                     b.Property<string>("FarmerId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -81,6 +84,9 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                     b.Property<bool?>("NeedsExpertReview")
                         .HasColumnType("bit");
 
+                    b.Property<string>("PredictedCrop")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PredictedDisease")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -88,6 +94,9 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
 
                     b.Property<double?>("PredictionMargin")
                         .HasColumnType("float");
+
+                    b.Property<string>("SelectedCrop")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("TopPredictionsJson")
                         .IsRequired()

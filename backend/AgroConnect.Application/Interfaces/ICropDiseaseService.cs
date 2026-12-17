@@ -9,5 +9,6 @@ public interface ICropDiseaseService
         Stream imageStream,
         string fileName,
         string contentType,
+        string selectedCrop,
         CancellationToken cancellationToken = default);
 }

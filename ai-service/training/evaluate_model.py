@@ -20,14 +20,15 @@ REPORT_DIR = PROJECT_ROOT / "evaluation_reports"
 
 TEST_JSON = PREPARED_DIR / "test.json"
 LABELS_JSON = MODEL_DIR / "labels.json"
-MODEL_PATH = MODEL_DIR / "crop_disease_model.keras"
+MODEL_PATH = MODEL_DIR / "crop_disease_finetuned.keras"
 
 IMAGE_SIZE = (224, 224)
 BATCH_SIZE = 32
 AUTOTUNE = tf.data.AUTOTUNE
 
-REPORT_DIR.mkdir(parents=True, exist_ok=True)
+EXPERT_REVIEW_MARGIN_THRESHOLD = 75.0
 
+REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 # --------------------------------------------------
 # 2. Load model, labels and test metadata
@@ -80,7 +81,6 @@ model = keras.models.load_model(MODEL_PATH)
 
 print("Model loaded successfully.")
 
-
 # --------------------------------------------------
 # 3. Prepare test dataset
 # --------------------------------------------------
@@ -124,7 +124,6 @@ test_dataset = test_dataset.map(
 test_dataset = test_dataset.batch(BATCH_SIZE)
 test_dataset = test_dataset.prefetch(AUTOTUNE)
 
-
 # --------------------------------------------------
 # 4. Generate predictions
 # --------------------------------------------------
@@ -142,13 +141,29 @@ predicted_labels = np.argmax(
     axis=1
 )
 
-# -------------------------------------------------
-# SAVE PREDICTIONS AND CONFIDENCE FOR ALL TEST IMAGES
-# -------------------------------------------------
-
-import csv
+# --------------------------------------------------
+# 5. Calculate confidence and prediction margin
+# --------------------------------------------------
 
 confidence_scores = np.max(predictions, axis=1)
+
+top_two_probabilities = np.sort(
+    predictions,
+    axis=1
+)[:, -2:]
+
+prediction_margins = (
+    top_two_probabilities[:, 1] -
+    top_two_probabilities[:, 0]
+) * 100
+
+expert_review_flags = (
+    prediction_margins < EXPERT_REVIEW_MARGIN_THRESHOLD
+)
+
+# --------------------------------------------------
+# 6. Save all predictions
+# --------------------------------------------------
 
 all_predictions_path = REPORT_DIR / "all_predictions.csv"
 
@@ -176,6 +191,12 @@ for index, record in enumerate(test_records):
         "Actual Disease": actual_disease,
         "Predicted Disease": predicted_disease,
         "Confidence Percent": round(confidence, 2),
+        "Prediction Margin": round(
+            float(prediction_margins[index]), 2
+        ),
+        "Needs Expert Review": bool(
+            expert_review_flags[index]
+        ),
         "Correct": is_correct
     })
 
@@ -193,6 +214,8 @@ with open(
             "Actual Disease",
             "Predicted Disease",
             "Confidence Percent",
+            "Prediction Margin",
+            "Needs Expert Review",
             "Correct"
         ]
     )
@@ -202,9 +225,9 @@ with open(
 
 print("\nAll prediction details saved:", all_predictions_path)
 
-# -------------------------------------------------
-# CALCULATE EXPECTED CALIBRATION ERROR (ECE)
-# -------------------------------------------------
+# --------------------------------------------------
+# 7. Calculate Expected Calibration Error
+# --------------------------------------------------
 
 ece = 0.0
 number_of_bins = 10
@@ -248,11 +271,14 @@ print("\n" + "=" * 60)
 print("MODEL CONFIDENCE CALIBRATION")
 print("=" * 60)
 
-print("Expected Calibration Error (ECE):",
-      round(ece * 100, 2), "%")
+print(
+    "Expected Calibration Error (ECE):",
+    round(ece * 100, 2),
+    "%"
+)
 
 # --------------------------------------------------
-# Save individual misclassified predictions
+# 8. Save misclassified predictions
 # --------------------------------------------------
 
 misclassified_path = REPORT_DIR / "misclassified_predictions.csv"
@@ -270,7 +296,9 @@ with open(
         "Image",
         "Actual Disease",
         "Predicted Disease",
-        "Confidence Percent"
+        "Confidence Percent",
+        "Prediction Margin",
+        "Needs Expert Review"
     ])
 
     for index, predicted_index in enumerate(predicted_labels):
@@ -279,15 +307,13 @@ with open(
 
         if actual_index != predicted_index:
 
-            confidence = float(
-                predictions[index][predicted_index]
-            ) * 100
-
             writer.writerow([
                 image_paths[index],
                 labels[actual_index],
                 labels[predicted_index],
-                round(confidence, 2)
+                round(float(confidence_scores[index]) * 100, 2),
+                round(float(prediction_margins[index]), 2),
+                bool(expert_review_flags[index])
             ])
 
 print(
@@ -295,9 +321,8 @@ print(
     misclassified_path
 )
 
-
 # --------------------------------------------------
-# 5. Calculate confusion matrix
+# 9. Calculate confusion matrix
 # --------------------------------------------------
 
 number_of_classes = len(labels)
@@ -339,9 +364,8 @@ f1_score = np.divide(
     where=(precision + recall) != 0
 )
 
-
 # --------------------------------------------------
-# 6. Calculate overall metrics
+# 10. Calculate overall metrics
 # --------------------------------------------------
 
 total_images = len(actual_labels)
@@ -368,9 +392,8 @@ weighted_f1 = float(
     np.average(f1_score, weights=actual_counts)
 )
 
-
 # --------------------------------------------------
-# 7. Save per-class classification report
+# 11. Save classification report
 # --------------------------------------------------
 
 report_path = REPORT_DIR / "classification_report.csv"
@@ -403,9 +426,8 @@ with open(
             round(float(f1_score[index]), 4)
         ])
 
-
 # --------------------------------------------------
-# 8. Save confusion matrix
+# 12. Save confusion matrix
 # --------------------------------------------------
 
 confusion_path = REPORT_DIR / "confusion_matrix.csv"
@@ -427,9 +449,8 @@ with open(
             *confusion_matrix[index].tolist()
         ])
 
-
 # --------------------------------------------------
-# 9. Save summary
+# 13. Save evaluation summary
 # --------------------------------------------------
 
 summary = {
@@ -444,7 +465,9 @@ summary = {
     "weighted_precision_percent": round(weighted_precision * 100, 2),
     "weighted_recall_percent": round(weighted_recall * 100, 2),
     "weighted_f1_percent": round(weighted_f1 * 100, 2),
-    "number_of_classes": number_of_classes
+    "number_of_classes": number_of_classes,
+    "expert_review_margin_threshold": EXPERT_REVIEW_MARGIN_THRESHOLD,
+    "expert_review_count": int(np.sum(expert_review_flags))
 }
 
 summary_path = REPORT_DIR / "evaluation_summary.json"
@@ -457,9 +480,8 @@ with open(
 
     json.dump(summary, file, indent=4)
 
-
 # --------------------------------------------------
-# 10. Display results
+# 14. Display results
 # --------------------------------------------------
 
 print("\n" + "=" * 55)
@@ -482,7 +504,13 @@ print(f"Precision         : {weighted_precision * 100:.2f}%")
 print(f"Recall            : {weighted_recall * 100:.2f}%")
 print(f"F1 Score          : {weighted_f1 * 100:.2f}%")
 
+print("\nExpert Review Analysis")
+print(f"Margin Threshold  : {EXPERT_REVIEW_MARGIN_THRESHOLD}")
+print(f"Review Required   : {int(np.sum(expert_review_flags))}")
+
 print("\nEvaluation reports saved:")
+print(all_predictions_path)
+print(misclassified_path)
 print(report_path)
 print(confusion_path)
 print(summary_path)
