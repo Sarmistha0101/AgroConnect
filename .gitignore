@@ -58,6 +58,7 @@ pnpm-debug.log*
 **/env/
 *.py[cod]
 *$py.class
+*.pyo
 
 # Python testing and tooling
 .pytest_cache/
@@ -103,6 +104,12 @@ ai-service/models/saved_model/
 # Other generated ML artifacts
 *.tflite
 *.onnx
+**/.keras/
+**/.tensorboard/
+
+# Generated AI prediction files
+ai-service/predictions/
+ai-service/temp/
 
 # ==================================================
 # USER UPLOADS
@@ -130,9 +137,19 @@ backend/AgroConnect.API/wwwroot/uploads/
 *.temp
 *.swp
 *.swo
+*.orig
+*.bak~
 .DS_Store
 Thumbs.db
 desktop.ini
+$RECYCLE.BIN/
+
+# ==================================================
+# IDE FILES
+# ==================================================
+
+.idea/
+*.code-workspace
 
 # ==================================================
 # KEEP EMPTY SOURCE DIRECTORIES
