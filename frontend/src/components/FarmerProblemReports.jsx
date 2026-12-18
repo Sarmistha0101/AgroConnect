@@ -1,10 +1,7 @@
 
 import { useEffect, useState } from 'react'
-import {
-  createProblemReport,
-  getMyProblemReports,
-  uploadProblemReportImage
-} from '../services/problemReportService'
+import {  createProblemReport,  getMyProblemReports,  uploadProblemReportImage} from '../services/problemReportService'
+import { API_ORIGIN } from '../api/apiConfig'
 
 function FarmerProblemReports() {
   const [reports, setReports] = useState([])
@@ -376,9 +373,9 @@ function FarmerProblemReports() {
                       <strong>Uploaded Crop Image</strong>
 
                       <img
-                        src={`http://localhost:5000${report.imageUrl}`}
-                        alt={`${report.cropName} problem`}
-                      />
+  src={`${API_ORIGIN}${report.imageUrl}`}
+  alt={`${report.cropName} problem`}
+/>
                     </div>
                   )}
 

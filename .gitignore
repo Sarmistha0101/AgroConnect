@@ -156,3 +156,6 @@ $RECYCLE.BIN/
 # ==================================================
 
 !ai-service/models/.gitkeep
+
+# Include the trained model required by the AI service
+!ai-service/models/crop_disease_finetuned.keras

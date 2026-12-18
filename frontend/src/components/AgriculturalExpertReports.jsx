@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from 'react'
+import { API_ORIGIN } from '../api/apiConfig'
+
 import {
   getExpertProblemReports,
   respondToProblemReport
@@ -245,9 +247,9 @@ function AgriculturalExpertReports() {
                     <strong>Farmer's Crop Image</strong>
 
                     <img
-                      src={`http://localhost:5000${report.imageUrl}`}
-                      alt={`Uploaded image of ${report.cropName}`}
-                    />
+  src={`${API_ORIGIN}${report.imageUrl}`}
+  alt={`Uploaded image of ${report.cropName}`}
+/>
                   </div>
                 )}
 

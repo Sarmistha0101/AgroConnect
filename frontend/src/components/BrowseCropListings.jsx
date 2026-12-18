@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getAllCropListings } from '../services/cropListingService'
 import PlaceOrder from './PlaceOrder'
+import { API_ORIGIN } from '../api/apiConfig'
 
 function BrowseCropListings({ role }) {
   const [listings, setListings] = useState([])
@@ -75,10 +76,10 @@ function BrowseCropListings({ role }) {
               {/* Crop Image */}
               <div className="crop-listing-image">
                 {listing.imageUrl ? (
-                  <img
-                    src={`http://localhost:5000${listing.imageUrl}`}
-                    alt={listing.cropName}
-                  />
+                 <img
+  src={`${API_ORIGIN}${listing.imageUrl}`}
+  alt={listing.cropName}
+/>
                 ) : (
                   <div className="crop-image-placeholder">
                     <span>🌱</span>

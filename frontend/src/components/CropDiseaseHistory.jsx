@@ -1,8 +1,8 @@
-
 import { useEffect, useMemo, useState } from 'react'
 import { getCropDiseaseHistory } from '../services/cropDiseaseService'
+import { API_ORIGIN } from '../api/apiConfig'
 
-const API_BASE_URL = 'http://localhost:5000'
+//const API_BASE_URL = 'http://localhost:5000'
 const ITEMS_PER_PAGE = 5
 
 function CropDiseaseHistory() {
@@ -101,20 +101,20 @@ function CropDiseaseHistory() {
   }
 
   const getImageUrl = (item) => {
-    if (item.imageUrl) {
-      if (item.imageUrl.startsWith('http')) {
-        return item.imageUrl
-      }
-
-      return `${API_BASE_URL}${item.imageUrl.startsWith('/') ? '' : '/'}${item.imageUrl}`
+  if (item.imageUrl) {
+    if (item.imageUrl.startsWith('http')) {
+      return item.imageUrl
     }
 
-    if (item.imageFileName) {
-      return `${API_BASE_URL}/uploads/crop-disease/${item.imageFileName}`
-    }
-
-    return null
+    return `${API_ORIGIN}${item.imageUrl.startsWith('/') ? '' : '/'}${item.imageUrl}`
   }
+
+  if (item.imageFileName) {
+    return `${API_ORIGIN}/uploads/crop-disease/${item.imageFileName}`
+  }
+
+  return null
+}
 
   // --------------------------------------------------
   // Available crop names

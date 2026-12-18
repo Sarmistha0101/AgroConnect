@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from 'react'
+import { API_ORIGIN } from '../api/apiConfig'
 
 import {
   getCropCategories,
@@ -48,7 +48,7 @@ function AddCropListing({
   useEffect(() => {
     if (editingListing?.imageUrl) {
       setImagePreview(
-        `http://localhost:5000${editingListing.imageUrl}`
+        `${API_ORIGIN}${editingListing.imageUrl}`
       )
     } else {
       setImagePreview('')
@@ -153,7 +153,7 @@ function AddCropListing({
 
     setImagePreview(
       editingListing?.imageUrl
-        ? `http://localhost:5000${editingListing.imageUrl}`
+        ? `${API_ORIGIN}${editingListing.imageUrl}`
         : ''
     )
 
