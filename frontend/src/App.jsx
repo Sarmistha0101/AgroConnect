@@ -17,6 +17,7 @@ import FarmerProblemReports from './components/FarmerProblemReports'
 import AgriculturalExpertReports from './components/AgriculturalExpertReports'
 import CropDiseaseDetection from './components/CropDiseaseDetection'
 import CropDiseaseHistory from './components/CropDiseaseHistory'
+import WeatherAdvisory from './components/WeatherAdvisory'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
@@ -107,15 +108,16 @@ function App() {
   const handleNavigate = (page) => {
     const allowedPages = {
       Farmer: [
-        'dashboard',
-        'crop-listings',
-        'marketplace',
-        'farmer-orders',
-        'problem-reports',
-        'crop-disease',
-        'crop-disease-history',
-        'profile'
-      ],
+  'dashboard',
+  'crop-listings',
+  'marketplace',
+  'farmer-orders',
+  'problem-reports',
+  'crop-disease',
+  'crop-disease-history',
+  'weather-advisory',
+  'profile'
+],
       Buyer: [
         'marketplace',
         'my-orders',
@@ -196,7 +198,12 @@ function App() {
     'crop-disease-history': {
       title: 'AI Prediction History',
       description: 'View your previously analyzed crop leaf images and AI predictions.'
-    }
+    },
+
+    'weather-advisory': {
+  title: 'Weather-Based Crop Advisory',
+  description: 'Monitor weather conditions and plan your farming activities.'
+}
   }
 
   const currentPage =
@@ -253,6 +260,8 @@ function App() {
                     />
                   </>
                 )}
+
+
               </>
             )}
 
@@ -261,6 +270,12 @@ function App() {
             activePage === 'crop-listings' && (
               <MyCropListings />
             )}
+
+            {/* Weather-Based Crop Advisory */}
+{userRole === 'Farmer' &&
+  activePage === 'weather-advisory' && (
+    <WeatherAdvisory />
+  )}
 
           {/* Marketplace */}
           {(userRole === 'Farmer' || userRole === 'Buyer') &&
