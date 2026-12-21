@@ -159,3 +159,33 @@ $RECYCLE.BIN/
 
 # Include the trained model required by the AI service
 !ai-service/models/crop_disease_finetuned.keras
+
+# ==================================================
+# ADDITIONAL BUILD / TEST OUTPUTS
+# ==================================================
+
+**/TestResults/
+**/coverage/
+*.coverage
+*.coveragexml
+*.testlog
+
+# ==================================================
+# LOCAL DEVELOPMENT FILES
+# ==================================================
+
+**/*.local.json
+**/*.local.yaml
+**/*.local.yml
+**/.python-version
+**/pip-wheel-metadata/
+
+# ==================================================
+# ADDITIONAL EDITOR / OS TEMPORARY FILES
+# ==================================================
+
+*.swp
+*.swn
+*.orig
+*.rej
+.vscode-test/
