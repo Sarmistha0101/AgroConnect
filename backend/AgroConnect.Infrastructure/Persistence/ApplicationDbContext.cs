@@ -26,6 +26,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<ProblemReport> ProblemReports { get; set; }
 public DbSet<CropDiseasePrediction> CropDiseasePredictions { get; set; }
+public DbSet<Market> Markets { get; set; }
+
+public DbSet<MarketPrice> MarketPrices { get; set; }
+
+public DbSet<PriceAlert> PriceAlerts { get; set; }
+
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -222,6 +229,95 @@ entity.Property(p => p.ImageUrl)
 
     entity.Property(p => p.WarningMessage)
         .HasMaxLength(1000);
+});
+
+// Market configuration
+modelBuilder.Entity<Market>(entity =>
+{
+    entity.HasKey(m => m.Id);
+
+    entity.Property(m => m.Name)
+        .IsRequired()
+        .HasMaxLength(150);
+
+    entity.Property(m => m.State)
+        .IsRequired()
+        .HasMaxLength(100);
+
+    entity.Property(m => m.District)
+        .IsRequired()
+        .HasMaxLength(100);
+
+    entity.HasIndex(m => new { m.Name, m.District, m.State })
+        .IsUnique();
+});
+
+// MarketPrice configuration
+modelBuilder.Entity<MarketPrice>(entity =>
+{
+    entity.HasKey(p => p.Id);
+
+    entity.Property(p => p.MinimumPrice)
+        .HasPrecision(18, 2);
+
+    entity.Property(p => p.MaximumPrice)
+        .HasPrecision(18, 2);
+
+    entity.Property(p => p.ModalPrice)
+        .HasPrecision(18, 2);
+
+    entity.Property(p => p.PriceUnit)
+        .IsRequired()
+        .HasMaxLength(30);
+
+    entity.Property(p => p.DataSource)
+        .IsRequired()
+        .HasMaxLength(200);
+
+    entity.HasOne(p => p.Market)
+        .WithMany(m => m.MarketPrices)
+        .HasForeignKey(p => p.MarketId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    entity.HasOne(p => p.CropCategory)
+        .WithMany()
+        .HasForeignKey(p => p.CropCategoryId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    entity.HasIndex(p => new
+    {
+        p.MarketId,
+        p.CropCategoryId,
+        p.ArrivalDate
+    });
+});
+
+// PriceAlert configuration
+modelBuilder.Entity<PriceAlert>(entity =>
+{
+    entity.HasKey(a => a.Id);
+
+    entity.Property(a => a.FarmerId)
+        .IsRequired();
+
+    entity.Property(a => a.TargetPrice)
+        .HasPrecision(18, 2);
+
+    entity.Property(a => a.Condition)
+        .IsRequired()
+        .HasMaxLength(30);
+
+    entity.HasOne(a => a.CropCategory)
+        .WithMany()
+        .HasForeignKey(a => a.CropCategoryId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    entity.HasOne<ApplicationUser>()
+        .WithMany()
+        .HasForeignKey(a => a.FarmerId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    entity.HasIndex(a => new { a.FarmerId, a.IsActive });
 });
     }
 }

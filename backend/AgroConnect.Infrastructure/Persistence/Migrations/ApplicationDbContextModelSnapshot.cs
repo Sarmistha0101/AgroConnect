@@ -17,7 +17,7 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -175,6 +175,94 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                     b.ToTable("CropListings");
                 });
 
+            modelBuilder.Entity("AgroConnect.Core.Entities.Market", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name", "District", "State")
+                        .IsUnique();
+
+                    b.ToTable("Markets");
+                });
+
+            modelBuilder.Entity("AgroConnect.Core.Entities.MarketPrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ArrivalDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CropCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DataSource")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("MarketId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MaximumPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MinimumPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ModalPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PriceUnit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CropCategoryId");
+
+                    b.HasIndex("MarketId", "CropCategoryId", "ArrivalDate");
+
+                    b.ToTable("MarketPrices");
+                });
+
             modelBuilder.Entity("AgroConnect.Core.Entities.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -217,6 +305,48 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                     b.HasIndex("CropListingId");
 
                     b.ToTable("Orders");
+                });
+
+            modelBuilder.Entity("AgroConnect.Core.Entities.PriceAlert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CropCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FarmerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("TargetPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("TriggeredAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CropCategoryId");
+
+                    b.HasIndex("FarmerId", "IsActive");
+
+                    b.ToTable("PriceAlerts");
                 });
 
             modelBuilder.Entity("AgroConnect.Core.Entities.ProblemReport", b =>
@@ -575,6 +705,25 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                     b.Navigation("CropCategory");
                 });
 
+            modelBuilder.Entity("AgroConnect.Core.Entities.MarketPrice", b =>
+                {
+                    b.HasOne("AgroConnect.Core.Entities.CropCategory", "CropCategory")
+                        .WithMany()
+                        .HasForeignKey("CropCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AgroConnect.Core.Entities.Market", "Market")
+                        .WithMany("MarketPrices")
+                        .HasForeignKey("MarketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CropCategory");
+
+                    b.Navigation("Market");
+                });
+
             modelBuilder.Entity("AgroConnect.Core.Entities.Order", b =>
                 {
                     b.HasOne("AgroConnect.Infrastructure.Identity.ApplicationUser", null)
@@ -590,6 +739,23 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("CropListing");
+                });
+
+            modelBuilder.Entity("AgroConnect.Core.Entities.PriceAlert", b =>
+                {
+                    b.HasOne("AgroConnect.Core.Entities.CropCategory", "CropCategory")
+                        .WithMany()
+                        .HasForeignKey("CropCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AgroConnect.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("FarmerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CropCategory");
                 });
 
             modelBuilder.Entity("AgroConnect.Core.Entities.ProblemReport", b =>
@@ -678,6 +844,11 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AgroConnect.Core.Entities.CropCategory", b =>
                 {
                     b.Navigation("CropListings");
+                });
+
+            modelBuilder.Entity("AgroConnect.Core.Entities.Market", b =>
+                {
+                    b.Navigation("MarketPrices");
                 });
 
             modelBuilder.Entity("AgroConnect.Core.Entities.ProductCategory", b =>

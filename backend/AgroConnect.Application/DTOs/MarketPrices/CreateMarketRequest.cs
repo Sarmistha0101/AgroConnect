@@ -1,0 +1,8 @@
+namespace AgroConnect.Application.DTOs.MarketPrices;
+
+public class CreateMarketRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string State { get; set; } = string.Empty;
+    public string District { get; set; } = string.Empty;
+}

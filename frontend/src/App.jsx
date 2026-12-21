@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import './App.css'
-
+import MarketPrices from './components/MarketPrices'
 // Components
 import Navbar from './components/Navbar'
 import Sidebar from './components/Sidebar'
@@ -19,6 +19,7 @@ import CropDiseaseDetection from './components/CropDiseaseDetection'
 import CropDiseaseHistory from './components/CropDiseaseHistory'
 import WeatherAdvisory from './components/WeatherAdvisory'
 import SmartIrrigationPlanner from './components/SmartIrrigationPlanner'
+import PriceAlerts from './components/PriceAlerts'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
@@ -118,6 +119,8 @@ function App() {
   'crop-disease-history',
   'weather-advisory',
   'smart-irrigation',
+  'market-prices',
+'price-alerts',
   'profile'
 ],
       Buyer: [
@@ -205,7 +208,17 @@ function App() {
     'weather-advisory': {
   title: 'Weather-Based Crop Advisory',
   description: 'Monitor weather conditions and plan your farming activities.'
-},'smart-irrigation': {
+},
+'market-prices': {
+  title: 'Agricultural Market Prices',
+  description: 'Track crop prices across agricultural markets.'
+},
+
+'price-alerts': {
+  title: 'My Price Alerts',
+  description: 'Manage your crop price notifications.'
+},
+'smart-irrigation': {
   title: 'Smart Irrigation Planner',
   description: 'Plan irrigation using crop information, soil conditions and upcoming weather forecasts.'
 }
@@ -287,7 +300,16 @@ function App() {
   activePage === 'smart-irrigation' && (
     <SmartIrrigationPlanner />
   )}
-
+{/* Agricultural Market Prices */}
+{userRole === 'Farmer' &&
+  activePage === 'market-prices' && (
+    <MarketPrices />
+  )}
+  {/* Farmer Price Alerts */}
+{userRole === 'Farmer' &&
+  activePage === 'price-alerts' && (
+    <PriceAlerts />
+  )}
           {/* Marketplace */}
           {(userRole === 'Farmer' || userRole === 'Buyer') &&
             activePage === 'marketplace' && (

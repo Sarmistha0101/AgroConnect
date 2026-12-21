@@ -1,0 +1,122 @@
+.price-alerts-page {
+  width: 100%;
+}
+
+.price-alert-form-card {
+  background: #fff;
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+  margin-bottom: 30px;
+  max-width: 650px;
+}
+
+.price-alert-form-card h2,
+.price-alert-list-section h2 {
+  color: #166534;
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.price-alert-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.price-alert-form-group label {
+  font-weight: 600;
+  color: #374151;
+}
+
+.price-alert-form-group input,
+.price-alert-form-group select {
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+}
+
+.price-alert-form-card button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #15803d;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.price-alert-form-card button:hover {
+  background: #166534;
+}
+
+.price-alert-form-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.price-alert-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.price-alert-card {
+  background: #fff;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+}
+
+.price-alert-card h3 {
+  margin-top: 0;
+  color: #166534;
+  font-size: 19px;
+}
+
+.price-alert-card p {
+  color: #4b5563;
+  font-size: 14px;
+  margin: 10px 0;
+}
+
+.deactivate-alert-button {
+  margin-top: 12px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #dc2626;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deactivate-alert-button:hover {
+  background: #b91c1c;
+}
+
+.price-alerts-page .success-message {
+  color: #15803d;
+  margin-bottom: 15px;
+}
+
+.price-alerts-page .error-message {
+  color: #dc2626;
+  margin-bottom: 15px;
+}
+
+@media (max-width: 600px) {
+  .price-alert-form-card {
+    padding: 16px;
+  }
+
+  .price-alert-grid {
+    grid-template-columns: 1fr;
+  }
+}

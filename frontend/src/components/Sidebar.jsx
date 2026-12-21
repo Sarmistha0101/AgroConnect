@@ -1,4 +1,3 @@
-
 function Sidebar({ activePage, onNavigate, role }) {
   const farmerMenu = [
     { id: 'dashboard', label: 'Dashboard' },
@@ -9,7 +8,9 @@ function Sidebar({ activePage, onNavigate, role }) {
     { id: 'crop-disease', label: 'AI Crop Disease Detection' },
     { id: 'crop-disease-history', label: 'AI Prediction History' },
     { id: 'weather-advisory', label: 'Weather Advisory' },
-    { id: 'smart-irrigation', label: 'Smart Irrigation Planner' }
+    { id: 'smart-irrigation', label: 'Smart Irrigation Planner' },
+    { id: 'market-prices', label: 'Market Prices' },
+    { id: 'price-alerts', label: 'Price Alerts' }
   ]
 
   const buyerMenu = [

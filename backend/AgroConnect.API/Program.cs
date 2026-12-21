@@ -161,6 +161,12 @@ builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 builder.Services.AddScoped<ICropCategoryRepository, CropCategoryRepository>();
 builder.Services.AddScoped<ICropCategoryService, CropCategoryService>();
 builder.Services.AddScoped<IProblemReportRepository, ProblemReportRepository>();
+// Market Price Intelligence Dependencies
+builder.Services.AddScoped<IMarketRepository, MarketRepository>();
+builder.Services.AddScoped<IMarketPriceRepository, MarketPriceRepository>();
+builder.Services.AddScoped<IPriceAlertRepository, PriceAlertRepository>();
+builder.Services.AddScoped<IMarketPriceService, MarketPriceService>();
+builder.Services.AddScoped<IPriceAlertService, PriceAlertService>();
 builder.Services.AddScoped<ICropDiseaseHistoryService, CropDiseaseHistoryService>();
 
 // ==========================================
@@ -247,3 +253,4 @@ app.MapControllers();
 // ==========================================
 
 app.Run();
+
