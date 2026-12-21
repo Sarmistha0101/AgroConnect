@@ -18,6 +18,7 @@ import AgriculturalExpertReports from './components/AgriculturalExpertReports'
 import CropDiseaseDetection from './components/CropDiseaseDetection'
 import CropDiseaseHistory from './components/CropDiseaseHistory'
 import WeatherAdvisory from './components/WeatherAdvisory'
+import SmartIrrigationPlanner from './components/SmartIrrigationPlanner'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
@@ -116,6 +117,7 @@ function App() {
   'crop-disease',
   'crop-disease-history',
   'weather-advisory',
+  'smart-irrigation',
   'profile'
 ],
       Buyer: [
@@ -203,6 +205,9 @@ function App() {
     'weather-advisory': {
   title: 'Weather-Based Crop Advisory',
   description: 'Monitor weather conditions and plan your farming activities.'
+},'smart-irrigation': {
+  title: 'Smart Irrigation Planner',
+  description: 'Plan irrigation using crop information, soil conditions and upcoming weather forecasts.'
 }
   }
 
@@ -275,6 +280,12 @@ function App() {
 {userRole === 'Farmer' &&
   activePage === 'weather-advisory' && (
     <WeatherAdvisory />
+  )}
+
+  {/* Smart Irrigation Planner */}
+{userRole === 'Farmer' &&
+  activePage === 'smart-irrigation' && (
+    <SmartIrrigationPlanner />
   )}
 
           {/* Marketplace */}

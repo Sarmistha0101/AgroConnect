@@ -8,7 +8,8 @@ function Sidebar({ activePage, onNavigate, role }) {
     { id: 'problem-reports', label: 'Farming Problems' },
     { id: 'crop-disease', label: 'AI Crop Disease Detection' },
     { id: 'crop-disease-history', label: 'AI Prediction History' },
-    { id: 'weather-advisory', label: 'Weather Advisory' }
+    { id: 'weather-advisory', label: 'Weather Advisory' },
+    { id: 'smart-irrigation', label: 'Smart Irrigation Planner' }
   ]
 
   const buyerMenu = [
