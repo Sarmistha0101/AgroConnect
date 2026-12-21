@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { predictCropDisease } from '../services/cropDiseaseService'
 import { requestCropDiseaseReview } from '../services/problemReportService'
 import diseaseInformation from '../data/diseaseInformation'
+import diseaseTreatmentRecommendations from '../data/diseaseTreatmentRecommendations'
 
 const supportedCrops = [
   { value: 'Apple', label: 'Apple' },
@@ -183,7 +184,10 @@ function CropDiseaseDetection() {
   const guidance = prediction
     ? getDiseaseGuidance(prediction.predictedDisease)
     : null
-
+const treatmentRecommendation = prediction
+  ? diseaseTreatmentRecommendations[prediction.predictedDisease] || null
+  : null
+  
   return (
     <div className="crop-disease-container">
 
