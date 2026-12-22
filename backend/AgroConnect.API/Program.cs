@@ -156,6 +156,7 @@ builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<ICropListingRepository, CropListingRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
 
 // Crop Category Dependencies
 builder.Services.AddScoped<ICropCategoryRepository, CropCategoryRepository>();
@@ -180,6 +181,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICropListingService, CropListingService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IProblemReportService, ProblemReportService>();
 builder.Services.AddScoped<    ICropRecommendationService,    CropRecommendationService>();
 

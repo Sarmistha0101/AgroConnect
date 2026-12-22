@@ -23,9 +23,20 @@ function Sidebar({ activePage, onNavigate, role }) {
   const expertMenu = [
     { id: 'expert-reports', label: 'Farmer Problem Reports' }
   ]
-
-  const menuItems =
-    role === 'Farmer'
+const adminMenu = [
+  {
+    id: 'admin-dashboard',
+    label: 'Dashboard'
+  },
+  {
+    id: 'admin-users',
+    label: 'User Management'
+  }
+]
+ const menuItems =
+  role === 'Admin'
+    ? adminMenu
+    : role === 'Farmer'
       ? farmerMenu
       : role === 'AgriculturalExpert'
         ? expertMenu

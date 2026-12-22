@@ -23,6 +23,8 @@ import SmartIrrigationPlanner from './components/SmartIrrigationPlanner'
 import PriceAlerts from './components/PriceAlerts'
 import CropRecommendation from './components/CropRecommendation'
 import CropRecommendationHistory from './components/CropRecommendationHistory'
+import AdminDashboard from './components/AdminDashboard'
+import AdminUsers from './components/AdminUsers'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
@@ -39,8 +41,9 @@ function App() {
   const [activePage, setActivePage] = useState(() => {
     const role = localStorage.getItem('userRole')
 
-    if (role === 'Farmer') return 'dashboard'
-    if (role === 'AgriculturalExpert') return 'expert-reports'
+   if (role === 'Admin') return 'admin-dashboard'
+if (role === 'Farmer') return 'dashboard'
+if (role === 'AgriculturalExpert') return 'expert-reports'
 
     return 'marketplace'
   })
@@ -97,14 +100,15 @@ function App() {
     setDashboardData(null)
     setError('')
 
-    if (role === 'Farmer') {
-      setActivePage('dashboard')
-    } else if (role === 'AgriculturalExpert') {
-      setActivePage('expert-reports')
-    } else {
-      setActivePage('marketplace')
-    }
-
+    if (role === 'Admin') {
+  setActivePage('admin-dashboard')
+} else if (role === 'Farmer') {
+  setActivePage('dashboard')
+} else if (role === 'AgriculturalExpert') {
+  setActivePage('expert-reports')
+} else {
+  setActivePage('marketplace')
+}
     setIsLoggedIn(true)
   }
 
@@ -135,7 +139,13 @@ function App() {
       AgriculturalExpert: [
         'expert-reports',
         'profile'
-      ]
+      ],
+     Admin: [
+  'admin-dashboard',
+  'admin-users',
+  'profile'
+]
+
     }
 
     if (!allowedPages[userRole]?.includes(page)) {
@@ -188,7 +198,14 @@ function App() {
       title: 'Farmer Orders',
       description: 'Manage orders received from buyers.'
     },
-
+'admin-dashboard': {
+  title: 'Admin Dashboard',
+  description: 'Monitor users, crop listings, orders and farmer problem reports.'
+},
+'admin-users': {
+  title: 'User Management',
+  description: 'View, search and manage registered AgroConnect users.'
+},
     'problem-reports': {
       title: 'Farming Problems',
       description: 'Submit farming issues and view expert advice.'
@@ -331,6 +348,18 @@ const [authPage, setAuthPage] = useState('login')
   activePage === 'price-alerts' && (
     <PriceAlerts />
   )}
+  {/* Admin Dashboard */}
+{userRole === 'Admin' &&
+  activePage === 'admin-dashboard' && (
+    <AdminDashboard />
+)}
+
+{/* Admin User Management */}
+{userRole === 'Admin' &&
+  activePage === 'admin-users' && (
+    <AdminUsers />
+)}
+
   {/* Crop Recommendation System */}
 {userRole === 'Farmer' &&
   activePage === 'crop-recommendation' && (
