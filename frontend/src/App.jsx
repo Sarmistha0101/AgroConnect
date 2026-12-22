@@ -10,6 +10,7 @@ import RecentOrders from './components/RecentOrders'
 import MyCropListings from './components/MyCropListings'
 import BrowseCropListings from './components/BrowseCropListings'
 import Login from './components/Login'
+import Register from './components/Register'
 import FarmerOrders from './components/FarmerOrders'
 import MyOrders from './components/MyOrders'
 import Profile from './components/Profile'
@@ -43,7 +44,6 @@ function App() {
 
     return 'marketplace'
   })
-
   const [dashboardData, setDashboardData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -238,11 +238,20 @@ function App() {
 
   const currentPage =
     pageDetails[activePage] || pageDetails.marketplace
+const [authPage, setAuthPage] = useState('login')
 
-  if (!isLoggedIn || !userRole) {
-    return <Login onLoginSuccess={handleLoginSuccess} />
-  }
-
+ if (!isLoggedIn || !userRole) {
+  return authPage === 'register' ? (
+    <Register
+      onSwitchToLogin={() => setAuthPage('login')}
+    />
+  ) : (
+    <Login
+      onLoginSuccess={handleLoginSuccess}
+      onSwitchToRegister={() => setAuthPage('register')}
+    />
+  )
+}
   return (
     <div>
       <Navbar />

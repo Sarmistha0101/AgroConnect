@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { loginUser } from '../services/authService'
 
-function Login({ onLoginSuccess }) {
+function Login({ onLoginSuccess, onSwitchToRegister }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -119,6 +119,16 @@ function Login({ onLoginSuccess }) {
         <p className="login-footer">
           Connecting Farmers, Buyers and Experts
         </p>
+        <p className="auth-switch">
+  New to AgroConnect?{' '}
+  <button
+    type="button"
+    className="auth-switch-button"
+    onClick={onSwitchToRegister}
+  >
+    Create Account
+  </button>
+</p>
 
       </div>
     </div>

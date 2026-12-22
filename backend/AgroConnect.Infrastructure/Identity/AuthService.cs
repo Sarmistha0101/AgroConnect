@@ -16,8 +16,7 @@ public class AuthService : IAuthService
     private static readonly string[] AllowedRoles =
     {
         "Farmer",
-        "Buyer",
-        "AgriculturalExpert"
+        "Buyer"
     };
 
     public AuthService(

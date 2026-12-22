@@ -4226,3 +4226,54 @@ nav p {
   -webkit-backdrop-filter: blur(10px);
 }
 
+
+/* =========================================
+   REGISTRATION PAGE
+========================================= */
+
+.register-card {
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.register-card .form-group {
+  margin-bottom: 15px;
+}
+
+.register-card .form-group input,
+.register-card .form-group select {
+  box-sizing: border-box;
+}
+
+.register-success {
+  color: #bbf7d0;
+  background: rgba(22, 163, 74, 0.2);
+  border: 1px solid rgba(134, 239, 172, 0.3);
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+  font-size: 14px;
+}
+
+.auth-switch {
+  color: #b5c9b8;
+  text-align: center;
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+.auth-switch-button {
+  background: none !important;
+  border: none !important;
+  color: #a5d46d !important;
+  width: auto !important;
+  padding: 0 !important;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-switch-button:hover {
+  color: #c2ec9b !important;
+  text-decoration: underline;
+}
