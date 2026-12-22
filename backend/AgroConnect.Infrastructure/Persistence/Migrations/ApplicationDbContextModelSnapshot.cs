@@ -175,6 +175,112 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                     b.ToTable("CropListings");
                 });
 
+            modelBuilder.Entity("AgroConnect.Core.Entities.CropRecommendation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AverageTemperature")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FarmerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal?>("Nitrogen")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal?>("Phosphorus")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal?>("Potassium")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal?>("Rainfall")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("RecommendationMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Season")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal?>("SoilPH")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("SoilType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FarmerId", "CreatedAt");
+
+                    b.ToTable("CropRecommendations");
+                });
+
+            modelBuilder.Entity("AgroConnect.Core.Entities.CropRecommendationItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CropName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("CropRecommendationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Explanation")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Rank")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("SuitabilityScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CropRecommendationId");
+
+                    b.ToTable("CropRecommendationItems");
+                });
+
             modelBuilder.Entity("AgroConnect.Core.Entities.Market", b =>
                 {
                     b.Property<int>("Id")
@@ -705,6 +811,26 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
                     b.Navigation("CropCategory");
                 });
 
+            modelBuilder.Entity("AgroConnect.Core.Entities.CropRecommendation", b =>
+                {
+                    b.HasOne("AgroConnect.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("FarmerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AgroConnect.Core.Entities.CropRecommendationItem", b =>
+                {
+                    b.HasOne("AgroConnect.Core.Entities.CropRecommendation", "CropRecommendation")
+                        .WithMany("Recommendations")
+                        .HasForeignKey("CropRecommendationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CropRecommendation");
+                });
+
             modelBuilder.Entity("AgroConnect.Core.Entities.MarketPrice", b =>
                 {
                     b.HasOne("AgroConnect.Core.Entities.CropCategory", "CropCategory")
@@ -844,6 +970,11 @@ namespace AgroConnect.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AgroConnect.Core.Entities.CropCategory", b =>
                 {
                     b.Navigation("CropListings");
+                });
+
+            modelBuilder.Entity("AgroConnect.Core.Entities.CropRecommendation", b =>
+                {
+                    b.Navigation("Recommendations");
                 });
 
             modelBuilder.Entity("AgroConnect.Core.Entities.Market", b =>

@@ -165,6 +165,7 @@ builder.Services.AddScoped<IProblemReportRepository, ProblemReportRepository>();
 builder.Services.AddScoped<IMarketRepository, MarketRepository>();
 builder.Services.AddScoped<IMarketPriceRepository, MarketPriceRepository>();
 builder.Services.AddScoped<IPriceAlertRepository, PriceAlertRepository>();
+builder.Services.AddScoped<    ICropRecommendationRepository,    CropRecommendationRepository>();
 builder.Services.AddScoped<IMarketPriceService, MarketPriceService>();
 builder.Services.AddScoped<IPriceAlertService, PriceAlertService>();
 builder.Services.AddScoped<ICropDiseaseHistoryService, CropDiseaseHistoryService>();
@@ -180,6 +181,7 @@ builder.Services.AddScoped<ICropListingService, CropListingService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IProblemReportService, ProblemReportService>();
+builder.Services.AddScoped<    ICropRecommendationService,    CropRecommendationService>();
 
 // ==========================================
 // 13. Register AI Crop Disease Detection

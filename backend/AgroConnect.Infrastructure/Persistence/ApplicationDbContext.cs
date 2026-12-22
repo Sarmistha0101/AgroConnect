@@ -32,6 +32,9 @@ public DbSet<MarketPrice> MarketPrices { get; set; }
 
 public DbSet<PriceAlert> PriceAlerts { get; set; }
 
+public DbSet<CropRecommendation> CropRecommendations { get; set; }
+
+public DbSet<CropRecommendationItem> CropRecommendationItems { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -318,6 +321,83 @@ modelBuilder.Entity<PriceAlert>(entity =>
         .OnDelete(DeleteBehavior.Restrict);
 
     entity.HasIndex(a => new { a.FarmerId, a.IsActive });
+});
+
+
+// Crop Recommendation configuration
+modelBuilder.Entity<CropRecommendation>(entity =>
+{
+    entity.HasKey(r => r.Id);
+
+    entity.Property(r => r.FarmerId)
+        .IsRequired();
+
+    entity.Property(r => r.State)
+        .IsRequired()
+        .HasMaxLength(100);
+
+    entity.Property(r => r.District)
+        .IsRequired()
+        .HasMaxLength(100);
+
+    entity.Property(r => r.SoilType)
+        .IsRequired()
+        .HasMaxLength(100);
+
+    entity.Property(r => r.Season)
+        .IsRequired()
+        .HasMaxLength(50);
+
+    entity.Property(r => r.RecommendationMethod)
+        .IsRequired()
+        .HasMaxLength(30);
+
+    entity.Property(r => r.SoilPH)
+        .HasPrecision(5, 2);
+
+    entity.Property(r => r.Nitrogen)
+        .HasPrecision(10, 2);
+
+    entity.Property(r => r.Phosphorus)
+        .HasPrecision(10, 2);
+
+    entity.Property(r => r.Potassium)
+        .HasPrecision(10, 2);
+
+    entity.Property(r => r.AverageTemperature)
+        .HasPrecision(6, 2);
+
+    entity.Property(r => r.Rainfall)
+        .HasPrecision(10, 2);
+
+    entity.HasOne<ApplicationUser>()
+        .WithMany()
+        .HasForeignKey(r => r.FarmerId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    entity.HasMany(r => r.Recommendations)
+        .WithOne(i => i.CropRecommendation)
+        .HasForeignKey(i => i.CropRecommendationId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    entity.HasIndex(r => new { r.FarmerId, r.CreatedAt });
+});
+
+// Crop Recommendation Item configuration
+modelBuilder.Entity<CropRecommendationItem>(entity =>
+{
+    entity.HasKey(i => i.Id);
+
+    entity.Property(i => i.CropName)
+        .IsRequired()
+        .HasMaxLength(150);
+
+    entity.Property(i => i.SuitabilityScore)
+        .HasPrecision(5, 2);
+
+    entity.Property(i => i.Explanation)
+        .IsRequired()
+        .HasMaxLength(1000);
 });
     }
 }

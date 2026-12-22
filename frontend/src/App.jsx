@@ -20,6 +20,8 @@ import CropDiseaseHistory from './components/CropDiseaseHistory'
 import WeatherAdvisory from './components/WeatherAdvisory'
 import SmartIrrigationPlanner from './components/SmartIrrigationPlanner'
 import PriceAlerts from './components/PriceAlerts'
+import CropRecommendation from './components/CropRecommendation'
+import CropRecommendationHistory from './components/CropRecommendationHistory'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
@@ -121,6 +123,8 @@ function App() {
   'smart-irrigation',
   'market-prices',
 'price-alerts',
+'crop-recommendation',
+'crop-recommendation-history',
   'profile'
 ],
       Buyer: [
@@ -218,6 +222,14 @@ function App() {
   title: 'My Price Alerts',
   description: 'Manage your crop price notifications.'
 },
+'crop-recommendation': {
+  title: 'Crop Recommendation System',
+  description: 'Discover potentially suitable crops based on your soil and climate conditions.'
+},
+'crop-recommendation-history': {
+  title: 'Crop Recommendation History',
+  description: 'View your previously generated crop recommendations.'
+},
 'smart-irrigation': {
   title: 'Smart Irrigation Planner',
   description: 'Plan irrigation using crop information, soil conditions and upcoming weather forecasts.'
@@ -310,6 +322,17 @@ function App() {
   activePage === 'price-alerts' && (
     <PriceAlerts />
   )}
+  {/* Crop Recommendation System */}
+{userRole === 'Farmer' &&
+  activePage === 'crop-recommendation' && (
+    <CropRecommendation />
+)}
+
+{/* Crop Recommendation History */}
+{userRole === 'Farmer' &&
+  activePage === 'crop-recommendation-history' && (
+    <CropRecommendationHistory />
+)}
           {/* Marketplace */}
           {(userRole === 'Farmer' || userRole === 'Buyer') &&
             activePage === 'marketplace' && (

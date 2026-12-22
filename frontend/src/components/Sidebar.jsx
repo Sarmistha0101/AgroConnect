@@ -10,6 +10,8 @@ function Sidebar({ activePage, onNavigate, role }) {
     { id: 'weather-advisory', label: 'Weather Advisory' },
     { id: 'smart-irrigation', label: 'Smart Irrigation Planner' },
     { id: 'market-prices', label: 'Market Prices' },
+    { id: 'crop-recommendation', label: 'Crop Recommendation' },
+    { id: 'crop-recommendation-history', label: 'Recommendation History' },
     { id: 'price-alerts', label: 'Price Alerts' }
   ]
 
