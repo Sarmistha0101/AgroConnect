@@ -28,26 +28,34 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
         ? userData.roles
         : []
 
+        
       // Allow all supported account roles
-      const allowedRoles = [
-        'Farmer',
-        'Buyer',
-        'AgriculturalExpert'
-      ]
+const allowedRoles = [
+  'Farmer',
+  'Buyer',
+  'AgriculturalExpert',
+  'Admin'
+]
 
-      const userRole = roles.find(role =>
-        allowedRoles.includes(role)
-      )
+// Select the user's role based on priority
+const userRole = [
+  'Admin',
+  'Farmer',
+  'Buyer',
+  'AgriculturalExpert'
+].find(role =>
+  roles.includes(role) && allowedRoles.includes(role)
+)
 
-      if (!userRole) {
-        localStorage.removeItem('accessToken')
-        localStorage.removeItem('userRole')
+if (!userRole) {
+  localStorage.removeItem('accessToken')
+  localStorage.removeItem('userRole')
 
-        setError(
-          'Access denied. Your account does not have an allowed role.'
-        )
-        return
-      }
+  setError(
+    'Access denied. Your account does not have an allowed role.'
+  )
+  return
+}
 
       // Pass user details and role to App.jsx
       onLoginSuccess({
@@ -73,8 +81,8 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
         <h1>🌱 AgroConnect</h1>
 
         <p className="login-subtitle">
-          Farmer, Buyer & Agricultural Expert Login
-        </p>
+  Farmer, Buyer, Agricultural Expert & Admin Login
+</p>
 
         <form onSubmit={handleSubmit}>
 
