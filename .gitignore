@@ -14,7 +14,6 @@
 *.exe
 
 # Visual Studio
-.vscode/
 *.sln.docstates
 
 # ==================================================
@@ -101,6 +100,9 @@ ai-service/models/*.pb
 ai-service/models/checkpoints/
 ai-service/models/saved_model/
 
+# Keep the required trained model in Git
+!ai-service/models/crop_disease_finetuned.keras
+
 # Other generated ML artifacts
 *.tflite
 *.onnx
@@ -138,6 +140,7 @@ backend/AgroConnect.API/wwwroot/uploads/
 *.swp
 *.swo
 *.orig
+*.rej
 *.bak~
 .DS_Store
 Thumbs.db
@@ -149,16 +152,15 @@ $RECYCLE.BIN/
 # ==================================================
 
 .idea/
+.vscode/
 *.code-workspace
+.vscode-test/
 
 # ==================================================
 # KEEP EMPTY SOURCE DIRECTORIES
 # ==================================================
 
 !ai-service/models/.gitkeep
-
-# Include the trained model required by the AI service
-!ai-service/models/crop_disease_finetuned.keras
 
 # ==================================================
 # ADDITIONAL BUILD / TEST OUTPUTS
@@ -179,13 +181,3 @@ $RECYCLE.BIN/
 **/*.local.yml
 **/.python-version
 **/pip-wheel-metadata/
-
-# ==================================================
-# ADDITIONAL EDITOR / OS TEMPORARY FILES
-# ==================================================
-
-*.swp
-*.swn
-*.orig
-*.rej
-.vscode-test/
