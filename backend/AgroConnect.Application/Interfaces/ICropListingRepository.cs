@@ -1,6 +1,6 @@
 
 using AgroConnect.Core.Entities;
-
+using AgroConnect.Application.DTOs.AdminCropListings;
 namespace AgroConnect.Application.Interfaces;
 
 public interface ICropListingRepository
@@ -26,4 +26,8 @@ public interface ICropListingRepository
         decimal? maxPrice,
         int page,
         int pageSize);
+
+        Task<IEnumerable<AdminCropListingResponse>> GetAllForAdminAsync(
+    string? search,
+    bool? isActive);
 }

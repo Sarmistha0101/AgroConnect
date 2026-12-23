@@ -3,6 +3,7 @@ using AgroConnect.Application.DTOs.CropListings;
 using AgroConnect.Application.DTOs.Common;
 using AgroConnect.Application.Interfaces;
 using AgroConnect.Core.Entities;
+using AgroConnect.Application.DTOs.AdminCropListings;
 
 namespace AgroConnect.Application.Services;
 
@@ -235,4 +236,59 @@ public async Task<CropListingResponse?> UpdateCropListingAvailabilityAsync(
             TotalCount = result.TotalCount
         };
     }
+
+    // ==========================================
+// ADMIN: GET ALL CROP LISTINGS
+// ==========================================
+public async Task<IEnumerable<AdminCropListingResponse>>
+    GetAdminCropListingsAsync(
+        string? search,
+        bool? isActive)
+{
+    return await _cropListingRepository.GetAllForAdminAsync(
+        search,
+        isActive);
+}
+
+
+// ==========================================
+// ADMIN: UPDATE CROP LISTING AVAILABILITY
+// ==========================================
+public async Task<CropListingResponse?>
+    UpdateAdminCropListingAvailabilityAsync(
+        int id,
+        bool isActive)
+{
+    var listing = await _cropListingRepository.GetByIdAsync(id);
+
+    if (listing == null)
+    {
+        return null;
+    }
+
+    listing.IsActive = isActive;
+
+    var updatedListing =
+        await _cropListingRepository.UpdateAsync(listing);
+
+    return updatedListing == null
+        ? null
+        : MapToResponse(updatedListing);
+}
+
+
+// ==========================================
+// ADMIN: DELETE CROP LISTING
+// ==========================================
+public async Task<bool> DeleteAdminCropListingAsync(int id)
+{
+    var listing = await _cropListingRepository.GetByIdAsync(id);
+
+    if (listing == null)
+    {
+        return false;
+    }
+
+    return await _cropListingRepository.DeleteAsync(id);
+}
 }

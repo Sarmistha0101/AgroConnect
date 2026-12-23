@@ -25,6 +25,8 @@ import CropRecommendation from './components/CropRecommendation'
 import CropRecommendationHistory from './components/CropRecommendationHistory'
 import AdminDashboard from './components/AdminDashboard'
 import AdminUsers from './components/AdminUsers'
+import AdminCropListings from './components/AdminCropListings'
+import AdminOrders from './components/AdminOrders'
 
 // API Services
 import { getFarmerDashboard } from './services/dashboardService'
@@ -140,12 +142,14 @@ if (role === 'AgriculturalExpert') return 'expert-reports'
         'expert-reports',
         'profile'
       ],
-     Admin: [
-  'admin-dashboard',
-  'admin-users',
-  'profile'
+      
+      Admin: [
+    'admin-dashboard',
+    'admin-users',
+    'admin-crop-listings',
+    'admin-orders',
+    'profile'
 ]
-
     }
 
     if (!allowedPages[userRole]?.includes(page)) {
@@ -205,6 +209,14 @@ if (role === 'AgriculturalExpert') return 'expert-reports'
 'admin-users': {
   title: 'User Management',
   description: 'View, search and manage registered AgroConnect users.'
+},
+'admin-orders': {
+    title: 'Order Management',
+    description: 'View, search and monitor all buyer and farmer orders.'
+},
+'admin-crop-listings': {
+  title: 'Crop Listing Management',
+  description: 'View, search, activate, deactivate and manage all farmer crop listings.'
 },
     'problem-reports': {
       title: 'Farming Problems',
@@ -360,6 +372,16 @@ const [authPage, setAuthPage] = useState('login')
     <AdminUsers />
 )}
 
+{/* Admin Crop Listing Management */}
+{userRole === 'Admin' &&
+  activePage === 'admin-crop-listings' && (
+    <AdminCropListings />
+)}
+{/* Admin Order Management */}
+{userRole === 'Admin' &&
+  activePage === 'admin-orders' && (
+    <AdminOrders />
+)}
   {/* Crop Recommendation System */}
 {userRole === 'Farmer' &&
   activePage === 'crop-recommendation' && (

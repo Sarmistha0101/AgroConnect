@@ -1,7 +1,7 @@
 
 using AgroConnect.Application.DTOs.Common;
 using AgroConnect.Application.DTOs.CropListings;
-
+using AgroConnect.Application.DTOs.AdminCropListings;
 namespace AgroConnect.Application.Interfaces;
 
 public interface ICropListingService
@@ -50,4 +50,17 @@ public interface ICropListingService
         int id,
         string imageUrl,
         string farmerId);
+
+        // Admin: Get all crop listings with search and status filter
+Task<IEnumerable<AdminCropListingResponse>> GetAdminCropListingsAsync(
+    string? search,
+    bool? isActive);
+
+// Admin: Update crop listing availability
+Task<CropListingResponse?> UpdateAdminCropListingAvailabilityAsync(
+    int id,
+    bool isActive);
+
+// Admin: Delete any crop listing
+Task<bool> DeleteAdminCropListingAsync(int id);
 }
