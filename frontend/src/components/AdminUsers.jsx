@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
-//import { useEffect, useState } from 'react'
 import {
   getAdminUsers,
-  getAdminUserById
+  getAdminUserById,
+  updateAdminUserRole
 } from '../services/adminUsersService'
 
 function AdminUsers() {
@@ -11,49 +11,113 @@ function AdminUsers() {
   const [role, setRole] = useState('')
   const [selectedUser, setSelectedUser] = useState(null)
 
+  const [roleDrafts, setRoleDrafts] = useState({})
+  const [updatingUserId, setUpdatingUserId] = useState(null)
+
   const [loading, setLoading] = useState(true)
   const [detailsLoading, setDetailsLoading] = useState(false)
+
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+
+  const availableRoles = [
+    { value: 'Farmer', label: 'Farmer' },
+    { value: 'Buyer', label: 'Buyer' },
+    { value: 'AgriculturalExpert', label: 'Agricultural Expert' },
+    { value: 'Admin', label: 'Admin' }
+  ]
 
   const fetchUsers = useCallback(async () => {
-  try {
-    setLoading(true)
-    setError('')
+    try {
+      setLoading(true)
+      setError('')
 
-    const data = await getAdminUsers(search, role)
-    setUsers(data)
-  } catch (err) {
-    setError(
-      err.response?.data?.message ||
-      'Unable to load users. Please try again.'
-    )
-  } finally {
-    setLoading(false)
-  }
-}, [search, role])
+      const data = await getAdminUsers(search, role)
 
-useEffect(() => {
-  fetchUsers()
-}, [fetchUsers])
+      setUsers(data)
+
+      const drafts = {}
+
+      data.forEach((user) => {
+        drafts[user.id] = user.roles?.[0] || ''
+      })
+
+      setRoleDrafts(drafts)
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        'Unable to load users. Please try again.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [search, role])
+
+  useEffect(() => {
+    fetchUsers()
+  }, [fetchUsers])
 
   const handleSearch = (event) => {
     event.preventDefault()
     fetchUsers()
   }
 
-  const handleRoleChange = async (value) => {
+  const handleRoleChange = (value) => {
     setRole(value)
+  }
+
+  const handleRoleSelection = (userId, newRole) => {
+    setRoleDrafts((previous) => ({
+      ...previous,
+      [userId]: newRole
+    }))
+
+    setError('')
+    setSuccess('')
+  }
+
+  const handleUpdateRole = async (user) => {
+    const newRole = roleDrafts[user.id]
+
+    if (!newRole) {
+      setError('Please select a role.')
+      return
+    }
+
+    if (user.roles?.length === 1 && user.roles[0] === newRole) {
+      setError('This user already has the selected role.')
+      return
+    }
 
     try {
-      setLoading(true)
+      setUpdatingUserId(user.id)
       setError('')
+      setSuccess('')
 
-      const data = await getAdminUsers(search, value)
-      setUsers(data)
+      const response = await updateAdminUserRole(
+        user.id,
+        newRole
+      )
+
+      setSuccess(
+        response.message || 'User role updated successfully.'
+      )
+
+      // Refresh the user list.
+      await fetchUsers()
+
+      // Refresh details if this user is currently selected.
+      if (selectedUser?.id === user.id) {
+        const updatedUser = await getAdminUserById(user.id)
+        setSelectedUser(updatedUser)
+      }
     } catch (err) {
-      setError('Unable to filter users.')
+      setError(
+        err.response?.data?.message ||
+        'Unable to update user role. Please try again.'
+      )
     } finally {
-      setLoading(false)
+      setUpdatingUserId(null)
     }
   }
 
@@ -61,36 +125,31 @@ useEffect(() => {
     try {
       setDetailsLoading(true)
       setError('')
+      setSuccess('')
 
       const data = await getAdminUserById(id)
       setSelectedUser(data)
     } catch (err) {
-      setError('Unable to load user details.')
+      setError(
+        err.response?.data?.message ||
+        'Unable to load user details.'
+      )
     } finally {
       setDetailsLoading(false)
     }
   }
 
-  const handleClearFilters = async () => {
+  const handleClearFilters = () => {
     setSearch('')
     setRole('')
-
-    try {
-      setLoading(true)
-      setError('')
-
-      const data = await getAdminUsers('', '')
-      setUsers(data)
-    } catch (err) {
-      setError('Unable to load users.')
-    } finally {
-      setLoading(false)
-    }
+    setError('')
+    setSuccess('')
   }
 
   return (
     <div className="admin-users-page">
 
+      {/* Search and Role Filters */}
       <form
         className="admin-users-filters"
         onSubmit={handleSearch}
@@ -128,12 +187,21 @@ useEffect(() => {
         </button>
       </form>
 
+      {/* Success Message */}
+      {success && (
+        <div className="success-message">
+          {success}
+        </div>
+      )}
+
+      {/* Error Message */}
       {error && (
         <div className="error-message">
           {error}
         </div>
       )}
 
+      {/* Users Table */}
       {loading ? (
         <p className="admin-users-message">
           Loading users...
@@ -146,7 +214,8 @@ useEffect(() => {
                 <th>Full Name</th>
                 <th>Email</th>
                 <th>Phone</th>
-                <th>Roles</th>
+                <th>Current Role</th>
+                <th>Change Role</th>
                 <th>Registered Date</th>
                 <th>Action</th>
               </tr>
@@ -155,7 +224,7 @@ useEffect(() => {
             <tbody>
               {users.length === 0 ? (
                 <tr>
-                  <td colSpan="6">
+                  <td colSpan="7">
                     No users found.
                   </td>
                 </tr>
@@ -163,11 +232,46 @@ useEffect(() => {
                 users.map((user) => (
                   <tr key={user.id}>
                     <td>{user.fullName}</td>
+
                     <td>{user.email || '-'}</td>
+
                     <td>{user.phoneNumber || '-'}</td>
 
                     <td>
                       {user.roles?.join(', ') || '-'}
+                    </td>
+
+                    <td>
+                      <select
+                        value={roleDrafts[user.id] || ''}
+                        onChange={(e) =>
+                          handleRoleSelection(
+                            user.id,
+                            e.target.value
+                          )
+                        }
+                        disabled={updatingUserId === user.id}
+                      >
+                        {availableRoles.map((item) => (
+                          <option
+                            key={item.value}
+                            value={item.value}
+                          >
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        className="admin-view-button"
+                        disabled={updatingUserId === user.id}
+                        onClick={() => handleUpdateRole(user)}
+                      >
+                        {updatingUserId === user.id
+                          ? 'Updating...'
+                          : 'Update Role'}
+                      </button>
                     </td>
 
                     <td>
@@ -180,6 +284,7 @@ useEffect(() => {
 
                     <td>
                       <button
+                        type="button"
                         className="admin-view-button"
                         onClick={() =>
                           handleViewDetails(user.id)
@@ -196,6 +301,7 @@ useEffect(() => {
         </div>
       )}
 
+      {/* User Details */}
       {detailsLoading && (
         <p className="admin-users-message">
           Loading user details...
@@ -204,10 +310,12 @@ useEffect(() => {
 
       {selectedUser && (
         <div className="admin-user-details">
+
           <div className="admin-user-details-heading">
             <h2>User Details</h2>
 
             <button
+              type="button"
               onClick={() => setSelectedUser(null)}
             >
               Close
@@ -243,6 +351,7 @@ useEffect(() => {
                 ).toLocaleString()
               : '-'}
           </p>
+
         </div>
       )}
 

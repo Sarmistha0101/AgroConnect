@@ -31,3 +31,21 @@ export const getAdminUserById = async (id) => {
     throw error
   }
 }
+
+export const updateAdminUserRole = async (id, role) => {
+  try {
+    const response = await axiosInstance.put(
+      `/AdminUsers/${id}/role`,
+      { role }
+    )
+
+    return response.data
+  } catch (error) {
+    console.error(
+      'Error updating user role:',
+      error.response?.data || error.message
+    )
+
+    throw error
+  }
+}
