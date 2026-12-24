@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using AgroConnect.API.Hubs;
 
 using System.Text;
 
@@ -32,7 +33,8 @@ builder.Services.AddCors(options =>
         policy
             .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 
@@ -41,7 +43,13 @@ builder.Services.AddCors(options =>
 // ==========================================
 
 builder.Services.AddControllers();
-
+builder.Services.AddSignalR();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
+builder.Services.AddScoped<INotificationPreferenceService, NotificationPreferenceService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<INotificationRealtimePublisher, SignalRNotificationPublisher>();
+builder.Configuration.GetConnectionString("DefaultConnection");
 // ==========================================
 // 3. Configure Swagger with JWT Authentication
 // ==========================================
@@ -139,6 +147,23 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+
+                var path = context.HttpContext.Request.Path;
+
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    path.StartsWithSegments("/hubs/notifications"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
     });
 
 // ==========================================
@@ -166,7 +191,7 @@ builder.Services.AddScoped<IProblemReportRepository, ProblemReportRepository>();
 builder.Services.AddScoped<IMarketRepository, MarketRepository>();
 builder.Services.AddScoped<IMarketPriceRepository, MarketPriceRepository>();
 builder.Services.AddScoped<IPriceAlertRepository, PriceAlertRepository>();
-builder.Services.AddScoped<    ICropRecommendationRepository,    CropRecommendationRepository>();
+builder.Services.AddScoped<ICropRecommendationRepository, CropRecommendationRepository>();
 builder.Services.AddScoped<IMarketPriceService, MarketPriceService>();
 builder.Services.AddScoped<IPriceAlertService, PriceAlertService>();
 builder.Services.AddScoped<ICropDiseaseHistoryService, CropDiseaseHistoryService>();
@@ -183,7 +208,7 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IProblemReportService, ProblemReportService>();
-builder.Services.AddScoped<    ICropRecommendationService,    CropRecommendationService>();
+builder.Services.AddScoped<ICropRecommendationService, CropRecommendationService>();
 
 // ==========================================
 // 13. Register AI Crop Disease Detection
@@ -198,7 +223,7 @@ builder.Services.AddHttpClient<ICropDiseaseService, CropDiseaseService>(
 
         client.Timeout = TimeSpan.FromMinutes(2);
     });
-    
+
 // ==========================================
 // 13. Build Application
 // ==========================================
@@ -251,7 +276,7 @@ app.UseAuthorization();
 // ==========================================
 
 app.MapControllers();
-
+app.MapHub<NotificationHub>("/hubs/notifications");
 // ==========================================
 // 17. Run Application
 // ==========================================

@@ -4775,3 +4775,39 @@ nav p {
     padding: 15px;
   }
 }
+
+
+/* ================================
+   AGROCONNECT NAVBAR
+================================ */
+
+.agro-navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 12px 25px;
+
+    background: #1b5e20;
+    color: white;
+
+    position: relative;
+    z-index: 100;
+}
+
+.navbar-brand h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.navbar-brand p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}

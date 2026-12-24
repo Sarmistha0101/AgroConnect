@@ -1,3 +1,4 @@
+
 using AgroConnect.Application.DTOs.MarketPrices;
 using AgroConnect.Application.Interfaces;
 using AgroConnect.Core.Entities;
@@ -9,15 +10,22 @@ public class MarketPriceService : IMarketPriceService
     private readonly IMarketRepository _marketRepository;
     private readonly IMarketPriceRepository _priceRepository;
     private readonly IPriceAlertRepository _priceAlertRepository;
+    private readonly INotificationService _notificationService;
 
-  public MarketPriceService(IMarketRepository marketRepository,IMarketPriceRepository priceRepository,IPriceAlertRepository priceAlertRepository)
-{
-    _marketRepository = marketRepository;
-    _priceRepository = priceRepository;
-    _priceAlertRepository = priceAlertRepository;
-}
+    public MarketPriceService(
+        IMarketRepository marketRepository,
+        IMarketPriceRepository priceRepository,
+        IPriceAlertRepository priceAlertRepository,
+        INotificationService notificationService)
+    {
+        _marketRepository = marketRepository;
+        _priceRepository = priceRepository;
+        _priceAlertRepository = priceAlertRepository;
+        _notificationService = notificationService;
+    }
 
-    public async Task<MarketResponse> CreateMarketAsync(CreateMarketRequest request)
+    public async Task<MarketResponse> CreateMarketAsync(
+        CreateMarketRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name) ||
             string.IsNullOrWhiteSpace(request.State) ||
@@ -51,7 +59,8 @@ public class MarketPriceService : IMarketPriceService
     public async Task<MarketPriceResponse> CreatePriceAsync(
         CreateMarketPriceRequest request)
     {
-        if (request.MarketId <= 0 || request.CropCategoryId <= 0)
+        if (request.MarketId <= 0 ||
+            request.CropCategoryId <= 0)
         {
             throw new ArgumentException(
                 "A valid market and crop category are required.");
@@ -90,7 +99,8 @@ public class MarketPriceService : IMarketPriceService
 
         if (market == null || !market.IsActive)
         {
-            throw new ArgumentException("Market not found or inactive.");
+            throw new ArgumentException(
+                "Market not found or inactive.");
         }
 
         var price = new MarketPrice
@@ -106,31 +116,71 @@ public class MarketPriceService : IMarketPriceService
             RecordedAt = DateTime.UtcNow
         };
 
+        // 1. Save the new market price.
         var created = await _priceRepository.AddAsync(price);
-        // Automatically check active price alerts
-var activeAlerts =
-    await _priceAlertRepository.GetActiveByCropCategoryIdAsync(
-        request.CropCategoryId);
 
-foreach (var alert in activeAlerts)
-{
-    bool conditionMet = alert.Condition switch
-    {
-        "AtOrAbove" => created.ModalPrice >= alert.TargetPrice,
-        "AtOrBelow" => created.ModalPrice <= alert.TargetPrice,
-        _ => false
-    };
+        // 2. Find active alerts for this crop category.
+        var activeAlerts =
+            await _priceAlertRepository.GetActiveByCropCategoryIdAsync(
+                request.CropCategoryId);
 
-    if (conditionMet)
-    {
-        alert.IsActive = false;
-        alert.TriggeredAt = DateTime.UtcNow;
+        // 3. Check every farmer's alert.
+        foreach (var alert in activeAlerts)
+        {
+            bool conditionMet = alert.Condition switch
+            {
+                "AtOrAbove" =>
+                    created.ModalPrice >= alert.TargetPrice,
 
-        await _priceAlertRepository.UpdateAsync(alert);
-    }
-}
+                "AtOrBelow" =>
+                    created.ModalPrice <= alert.TargetPrice,
 
-        var savedPrice = await _priceRepository.GetByIdAsync(created.Id);
+                _ => false
+            };
+
+            if (!conditionMet)
+            {
+                continue;
+            }
+
+            // 4. Mark the alert as triggered.
+            alert.IsActive = false;
+            alert.TriggeredAt = DateTime.UtcNow;
+
+            var updatedAlert =
+                await _priceAlertRepository.UpdateAsync(alert);
+
+            if (updatedAlert == null)
+            {
+                continue;
+            }
+
+            // 5. Prepare the notification message.
+            var conditionText = alert.Condition == "AtOrAbove"
+                ? "at or above"
+                : "at or below";
+
+            var notificationMessage =
+                $"Your price alert for {alert.CropCategory.Name} " +
+                $"has been triggered. The latest modal price at " +
+                $"{market.Name}, {market.District}, {market.State} " +
+                $"is ₹{created.ModalPrice} per {created.PriceUnit}. " +
+                $"Your target price was {conditionText} " +
+                $"₹{alert.TargetPrice}.";
+
+            // 6. Save and broadcast the notification.
+            // The NotificationService checks the farmer's
+            // PriceAlerts preference before saving or broadcasting.
+            await _notificationService.CreateAsync(
+                alert.FarmerId,
+                "Price Alert Triggered",
+                notificationMessage,
+                "Price");
+        }
+
+        // 7. Retrieve the saved market price.
+        var savedPrice = await _priceRepository.GetByIdAsync(
+            created.Id);
 
         if (savedPrice == null)
         {

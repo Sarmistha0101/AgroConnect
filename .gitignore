@@ -1,25 +1,21 @@
-
-# ==================================================
+﻿# ==================================================
 # .NET / ASP.NET CORE
 # ==================================================
-
 **/bin/
 **/obj/
 .vs/
+.idea/
 *.user
 *.suo
 *.cache
 *.pdb
 *.dll
 *.exe
-
-# Visual Studio
 *.sln.docstates
 
 # ==================================================
-# CONFIGURATION, ENVIRONMENT VARIABLES & SECRETS
+# CONFIGURATION & SECRETS
 # ==================================================
-
 /backend/AgroConnect.API/appsettings*.json
 !/backend/AgroConnect.API/appsettings.example.json
 
@@ -30,6 +26,10 @@
 !**/.env.example
 **/secrets.json
 **/secrets/
+**/*.local.json
+**/*.local.yaml
+**/*.local.yml
+
 *.pem
 *.key
 *.pfx
@@ -38,7 +38,6 @@
 # ==================================================
 # REACT / NODE / VITE
 # ==================================================
-
 **/node_modules/
 **/dist/
 **/build/
@@ -50,7 +49,6 @@ pnpm-debug.log*
 # ==================================================
 # PYTHON
 # ==================================================
-
 **/__pycache__/
 **/.venv/
 **/venv/
@@ -59,20 +57,18 @@ pnpm-debug.log*
 *$py.class
 *.pyo
 
-# Python testing and tooling
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
-
-# Jupyter
 .ipynb_checkpoints/
+**/pip-wheel-metadata/
+**/.python-version
 
 # ==================================================
-# AI DATASETS - LARGE FILES
+# AI DATASETS - NEVER COMMIT
 # ==================================================
-
 ai-service/data/
 *.zip
 *.7z
@@ -83,7 +79,6 @@ ai-service/data/
 # ==================================================
 # AI TRAINING OUTPUTS
 # ==================================================
-
 ai-service/evaluation_reports/
 ai-service/evaluation_reports_finetuned/
 ai-service/evaluation_comparison/
@@ -91,49 +86,43 @@ ai-service/training_logs/
 ai-service/logs/
 ai-service/runs/
 ai-service/outputs/
-
-# TensorFlow checkpoints and generated models
-ai-service/models/*.keras
-ai-service/models/*.h5
-ai-service/models/*.weights.h5
-ai-service/models/*.pb
-ai-service/models/checkpoints/
-ai-service/models/saved_model/
-
-# Keep the required trained model in Git
-!ai-service/models/crop_disease_finetuned.keras
-
-# Other generated ML artifacts
-*.tflite
-*.onnx
-**/.keras/
-**/.tensorboard/
-
-# Generated AI prediction files
 ai-service/predictions/
 ai-service/temp/
+
+ai-service/models/checkpoints/
+ai-service/models/saved_model/
+ai-service/models/*.weights.h5
+ai-service/models/*.pb
+*.tflite
+*.onnx
+**/.tensorboard/
+
+# Keep required application models
+!ai-service/models/crop_disease_finetuned.keras
+!ai-service/models/crop_disease_model.keras
+!ai-service/models/labels.json
+!ai-service/models/.gitkeep
 
 # ==================================================
 # USER UPLOADS
 # ==================================================
-
 backend/AgroConnect.API/wwwroot/uploads/
 
 # ==================================================
-# DATABASE / BACKUP FILES
+# DATABASES & BACKUPS
 # ==================================================
-
 *.mdf
 *.ldf
+*.ndf
 *.bak
 *.db
 *.sqlite
 *.sqlite3
+*.bacpac
 
 # ==================================================
 # LOGS / TEMPORARY FILES
 # ==================================================
-
 *.log
 *.tmp
 *.temp
@@ -148,24 +137,8 @@ desktop.ini
 $RECYCLE.BIN/
 
 # ==================================================
-# IDE FILES
+# TEST OUTPUTS
 # ==================================================
-
-.idea/
-.vscode/
-*.code-workspace
-.vscode-test/
-
-# ==================================================
-# KEEP EMPTY SOURCE DIRECTORIES
-# ==================================================
-
-!ai-service/models/.gitkeep
-
-# ==================================================
-# ADDITIONAL BUILD / TEST OUTPUTS
-# ==================================================
-
 **/TestResults/
 **/coverage/
 *.coverage
@@ -173,11 +146,8 @@ $RECYCLE.BIN/
 *.testlog
 
 # ==================================================
-# LOCAL DEVELOPMENT FILES
+# IDE FILES
 # ==================================================
-
-**/*.local.json
-**/*.local.yaml
-**/*.local.yml
-**/.python-version
-**/pip-wheel-metadata/
+.vscode/
+*.code-workspace
+.vscode-test/

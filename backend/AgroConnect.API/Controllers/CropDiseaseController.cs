@@ -16,6 +16,9 @@ public class CropDiseaseController : ControllerBase
     private readonly ICropDiseaseHistoryService _historyService;
     private readonly IWebHostEnvironment _environment;
 
+    private readonly INotificationService _notificationService;
+    private readonly ILogger<CropDiseaseController> _logger;
+
     private const long MaxFileSize = 10 * 1024 * 1024;
 
     private static readonly Dictionary<string, string> AllowedContentTypes = new()
@@ -45,13 +48,17 @@ public class CropDiseaseController : ControllerBase
     };
 
     public CropDiseaseController(
-        ICropDiseaseService cropDiseaseService,
-        ICropDiseaseHistoryService historyService,
-        IWebHostEnvironment environment)
+    ICropDiseaseService cropDiseaseService,
+    ICropDiseaseHistoryService historyService,
+    INotificationService notificationService,
+    IWebHostEnvironment environment,
+    ILogger<CropDiseaseController> logger)
     {
         _cropDiseaseService = cropDiseaseService;
         _historyService = historyService;
+        _notificationService = notificationService;
         _environment = environment;
+        _logger = logger;
     }
 
     [HttpPost("predict")]
@@ -126,20 +133,72 @@ public class CropDiseaseController : ControllerBase
             var topPredictionsJson = JsonSerializer.Serialize(
                 result.TopPredictions);
 
-           var savedPrediction = await _historyService.SavePredictionAsync(
-    farmerId,
-    originalFileName,
-    imageUrl,
-    result.SelectedCrop,
-    result.PredictedCrop,
-    result.CropMismatch,
-    result.PredictedDisease,
-    result.Confidence,
-    topPredictionsJson,
-    result.PredictionMargin,
-    result.NeedsExpertReview,
-    result.WarningMessage,
-    cancellationToken);
+            var savedPrediction = await _historyService.SavePredictionAsync(
+     farmerId,
+     originalFileName,
+     imageUrl,
+     result.SelectedCrop,
+     result.PredictedCrop,
+     result.CropMismatch,
+     result.PredictedDisease,
+     result.Confidence,
+     topPredictionsJson,
+     result.PredictionMargin,
+     result.NeedsExpertReview,
+     result.WarningMessage,
+     cancellationToken);
+
+            // Send a disease notification only for non-healthy predictions.
+            bool isHealthy = result.PredictedDisease.Contains(
+                "healthy",
+                StringComparison.OrdinalIgnoreCase);
+
+            if (!isHealthy)
+            {
+                try
+                {
+                    string title;
+                    string message;
+
+                    if (result.NeedsExpertReview)
+                    {
+                        title = "Crop Disease Review Recommended";
+
+                        message =
+                            $"The AI system identified a possible disease in your " +
+                            $"{result.PredictedCrop} crop. " +
+                            $"Predicted result: {result.PredictedDisease}. " +
+                            $"Confidence: {result.Confidence:F2}%. " +
+                            $"{result.WarningMessage} " +
+                            "Please consult an agricultural expert before treatment.";
+                    }
+                    else
+                    {
+                        title = "Possible Crop Disease Detected";
+
+                        message =
+                            $"The AI system detected a possible disease in your " +
+                            $"{result.PredictedCrop} crop. " +
+                            $"Predicted result: {result.PredictedDisease}. " +
+                            $"Confidence: {result.Confidence:F2}%. " +
+                            $"{result.WarningMessage}";
+                    }
+
+                    await _notificationService.CreateAsync(
+                        farmerId,
+                        title,
+                        message,
+                        "Disease");
+                }
+                catch (Exception ex)
+                {
+                    // A notification failure must not fail a successful prediction.
+                    _logger.LogError(
+                        ex,
+                        "Failed to create crop disease notification for farmer {FarmerId}.",
+                        farmerId);
+                }
+            }
 
             return Ok(new
             {
@@ -194,8 +253,8 @@ public class CropDiseaseController : ControllerBase
             p.ImageFileName,
             p.ImageUrl,
             p.SelectedCrop,
-p.PredictedCrop,
-p.CropMismatch,
+            p.PredictedCrop,
+            p.CropMismatch,
             p.PredictedDisease,
             p.Confidence,
             p.PredictionMargin,
